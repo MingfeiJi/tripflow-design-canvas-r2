@@ -1,0 +1,1550 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>TripFlow · Agent 原型与用户旅程</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Newsreader:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+  :root{
+    --bg:#f4f1ec;
+    --bg-warm:#ebe6dd;
+    --ink:#1a1815;
+    --ink-2:#3a342c;
+    --ink-3:#6b6358;
+    --ink-4:#9a9286;
+    --line:#e0d8cc;
+    --line-2:#d2c8b8;
+    --paper:#fbfaf6;
+    --accent:#d6532b;
+    --accent-2:#b8431f;
+    --accent-soft:#f5e6dc;
+    --green:#3f6b4f;
+    --gold:#a87b2d;
+    --blue:#3d5a7a;
+    --plum:#7a3d5a;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:'Inter','PingFang SC','Microsoft YaHei',sans-serif;font-feature-settings:"ss01","cv11"; -webkit-font-smoothing:antialiased}
+  body{overflow-x:hidden}
+  .serif{font-family:'Newsreader',Georgia,serif;font-feature-settings:"liga","onum"}
+  .mono{font-family:'JetBrains Mono',monospace;font-feature-settings:"zero","ss01"}
+  button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit;padding:0}
+  .btn{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border:1px solid var(--line-2);border-radius:6px;font-size:12px;font-weight:500;color:var(--ink-2);background:var(--paper);transition:all .15s}
+  .btn:hover{border-color:var(--ink-3);color:var(--ink)}
+  .btn-primary{background:var(--ink);color:#fff;border-color:var(--ink)}
+  .btn-primary:hover{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn-accent{background:var(--accent);color:#fff;border-color:var(--accent)}
+  .chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:3px;font-size:10.5px;font-weight:500;letter-spacing:.02em;text-transform:uppercase;background:var(--bg-warm);color:var(--ink-3);border:1px solid var(--line)}
+  .chip.dot::before{content:"";width:5px;height:5px;border-radius:99px;background:currentColor}
+  .scrollbar::-webkit-scrollbar{width:8px;height:8px}
+  .scrollbar::-webkit-scrollbar-thumb{background:var(--line-2);border-radius:99px}
+  .scrollbar::-webkit-scrollbar-track{background:transparent}
+
+  /* page-stage scaling */
+  .stage{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:24px 0 80px;gap:64px}
+  .frame{width:1440px;height:900px;background:var(--paper);border:1px solid var(--line-2);border-radius:14px;overflow:hidden;box-shadow:0 30px 60px -30px rgba(50,40,30,.18),0 1px 0 rgba(255,255,255,.7) inset;position:relative}
+  .frame-label{display:flex;align-items:baseline;gap:14px;width:1440px;padding:0 4px 8px}
+  .frame-label .num{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink-4);letter-spacing:.1em}
+  .frame-label .ttl{font-size:18px;font-weight:600;letter-spacing:-.01em}
+  .frame-label .sub{font-size:12px;color:var(--ink-3)}
+
+  /* Map / journey-specific */
+  .gridlines{background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px);background-size:32px 32px;background-position:-1px -1px}
+</style>
+</head>
+<body>
+  <template id="__bundler_thumbnail" data-bg-color="#f4f1ec">
+    <svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+      <rect width="1200" height="800" fill="#f4f1ec"/>
+      <rect x="380" y="240" width="440" height="320" rx="20" fill="#fbfaf6" stroke="#d2c8b8" stroke-width="2"/>
+      <rect x="420" y="290" width="80" height="80" rx="12" fill="#1a1815"/>
+      <text x="460" y="350" font-family="monospace" font-size="48" font-weight="800" fill="#fff" text-anchor="middle">T</text>
+      <text x="540" y="335" font-family="serif" font-size="44" font-weight="500" fill="#1a1815">TripFlow</text>
+      <text x="540" y="370" font-family="monospace" font-size="14" fill="#6b6358" letter-spacing="3">AGENT · V2</text>
+      <rect x="420" y="420" width="360" height="3" fill="#d6532b"/>
+      <text x="420" y="460" font-family="serif" font-size="22" font-style="italic" fill="#3a342c">Loading prototype…</text>
+      <g opacity="0.6">
+        <circle cx="450" cy="510" r="8" fill="#b8431f"/>
+        <circle cx="490" cy="510" r="8" fill="#a87b2d"/>
+        <circle cx="530" cy="510" r="8" fill="#3f6b4f"/>
+        <circle cx="570" cy="510" r="8" fill="#3d5a7a"/>
+        <circle cx="610" cy="510" r="8" fill="#7a3d5a"/>
+        <circle cx="650" cy="510" r="8" fill="#1a1815"/>
+      </g>
+    </svg>
+  </template>
+  <div id="root"></div>
+
+  <script type="text/babel" data-presets="env,react">
+const {useState, useEffect, useMemo, useRef} = React;
+
+/* =============================================================
+   GLOBAL DATA — represents TripFlow's 6 SubAgents, file system, etc.
+   ============================================================= */
+const DOMAINS = [
+  {id:'D1', name:'爆款抓取', en:'Viral', glyph:'V', color:'#b8431f', desc:'已经火起来的视频 → 找仿写、识别趋势、归因'},
+  {id:'D2', name:'选题洞察', en:'Topic', glyph:'T', color:'#a87b2d', desc:'还没火之前 → 主动发现值得做的选题'},
+  {id:'D3', name:'脚本创作', en:'Script', glyph:'S', color:'#3f6b4f', desc:'灵感/参考/口语 → 可拍可剪的结构化脚本'},
+  {id:'D4', name:'素材管理', en:'Material', glyph:'M', color:'#3d5a7a', desc:'按脚本召回 / 缺口检测 / 入库打标'},
+  {id:'D5', name:'剪辑生产', en:'Edit', glyph:'E', color:'#7a3d5a', desc:'脚本 + 素材 → 成片 + 字幕 + BGM + 多比例'},
+  {id:'D6', name:'审核发布', en:'Publish', glyph:'P', color:'#1a1815', desc:'合规审核 + 文案适配 + 多平台定时发'},
+];
+
+const INTENTS = {
+  D1:[
+    {id:'I1.1',name:'按时间+业务线抓取爆款',say:'给我最近 7 天意铁的爆款'},
+    {id:'I1.2',name:'仿写候选 · 脚本型爆款',say:'给我 3 条能仿写的脚本'},
+    {id:'I1.3',name:'趋势主题聚类',say:'最近火车类什么在火'},
+    {id:'I1.4',name:'博主爆款扫描',say:'@eurail_life 最近的爆款'},
+    {id:'I1.5',name:'钩子库挖掘',say:'10 条高完播率开头'},
+    {id:'I1.6',name:'单条归因分析',say:'这条为什么火'},
+    {id:'I1.7',name:'批量打标',say:'把新抓的 500 条打标签'},
+  ],
+  D2:[
+    {id:'I2.1',name:'本周值得做的选题',say:'本周可做的选题'},
+    {id:'I2.2',name:'业务线锚定选题',say:'罗马-那不勒斯下周做什么'},
+    {id:'I2.3',name:'搜索上升关键词',say:'欧铁相关什么词在涨'},
+    {id:'I2.4',name:'博主选题跟踪',say:'关注的博主在做啥'},
+    {id:'I2.5',name:'营销日历驱动',say:'5 月黄金周提前准备'},
+    {id:'I2.6',name:'选题查重',say:'这个我们做过吗'},
+    {id:'I2.7',name:'本地化迁移',say:'英铁选题迁到意铁'},
+  ],
+  D3:[
+    {id:'I3.1',name:'完整写脚本',say:'写一条 45s 意铁亲子'},
+    {id:'I3.2',name:'仿写+本地化',say:'仿这条,换成英铁'},
+    {id:'I3.3',name:'局部迭代',say:'开头不够抓人,改一下'},
+    {id:'I3.4',name:'多钩子候选',say:'5 个不同风格开头'},
+    {id:'I3.5',name:'口语转脚本',say:'这段录音整理成脚本'},
+    {id:'I3.6',name:'脚本预审',say:'这个能过审吗'},
+    {id:'I3.7',name:'多账号风格适配',say:'三个账号都要发'},
+  ],
+  D4:[
+    {id:'I4.1',name:'按脚本召回素材',say:'按这个脚本找素材'},
+    {id:'I4.2',name:'语义搜索',say:'夜班火车进站镜头'},
+    {id:'I4.3',name:'按对象/地点',say:'米兰中央车站素材'},
+    {id:'I4.4',name:'缺口检测',say:'这版还缺什么'},
+    {id:'I4.5',name:'入库打标',say:'新拍的 12 条入库'},
+    {id:'I4.6',name:'相似素材召回',say:'这条的替代品'},
+  ],
+  D5:[
+    {id:'I5.1',name:'脚本驱动自动剪辑',say:'按脚本自动剪'},
+    {id:'I5.2',name:'加字幕',say:'烧字幕'},
+    {id:'I5.3',name:'TTS 配音',say:'AI 配个音'},
+    {id:'I5.4',name:'生成封面',say:'3 个封面候选'},
+    {id:'I5.5',name:'多比例适配',say:'9:16 转 1:1'},
+    {id:'I5.6',name:'节奏优化',say:'剪掉口癖和停顿'},
+  ],
+  D6:[
+    {id:'I6.1',name:'视频合规审核',say:'发之前过一遍'},
+    {id:'I6.2',name:'多平台一键发',say:'三平台都发'},
+    {id:'I6.3',name:'平台差异化文案',say:'XHS/抖音/TK 各一版'},
+    {id:'I6.4',name:'最佳发布时机',say:'什么时候发最好'},
+    {id:'I6.5',name:'数据回流',say:'昨天那条数据如何'},
+  ],
+};
+
+/* file-system style asset library — Karpathy raw/wiki/skills/memory */
+const FILE_TREE = [
+  {kind:'dir',name:'raw/',n:1284,desc:'原始素材 · 只追加',children:[
+    {kind:'dir',name:'viral_videos/',n:842,children:[
+      {kind:'file',name:'2026-04-25.json',size:'3.4 MB',mtime:'今天 09:12',hot:true},
+      {kind:'file',name:'2026-04-24.json',size:'4.1 MB',mtime:'昨天'},
+      {kind:'file',name:'2026-04-23.json',size:'2.8 MB',mtime:'2 天前'},
+    ]},
+    {kind:'dir',name:'rss_feeds/',n:128,children:[
+      {kind:'file',name:'BBC_Travel.json',size:'820 KB',mtime:'今天'},
+      {kind:'file',name:'TheGuardian_Rail.json',size:'412 KB',mtime:'今天'},
+    ]},
+    {kind:'dir',name:'meetings/',n:23,children:[
+      {kind:'file',name:'0417_kickoff.md',size:'12 KB',mtime:'4-17'},
+    ]},
+  ]},
+  {kind:'dir',name:'wiki/',n:386,desc:'编译后的可检索知识',hi:true,children:[
+    {kind:'file',name:'INDEX.md',size:'8 KB',mtime:'今天 02:00',pin:true},
+    {kind:'dir',name:'hooks/',n:142,children:[
+      {kind:'file',name:'uk_scenery.md',size:'24 KB',refs:42,score:'A',hot:true},
+      {kind:'file',name:'it_family.md',size:'18 KB',refs:31,score:'A'},
+      {kind:'file',name:'es_budget.md',size:'14 KB',refs:18,score:'B'},
+      {kind:'file',name:'cross_dilemma.md',size:'9 KB',refs:8,score:'B'},
+    ]},
+    {kind:'dir',name:'benefits/',n:88,children:[
+      {kind:'file',name:'it_family_pass.md',size:'6 KB',refs:24,score:'A'},
+      {kind:'file',name:'uk_railcard.md',size:'8 KB',refs:19,score:'A'},
+      {kind:'file',name:'es_renfe_off.md',size:'5 KB',refs:11,score:'B'},
+    ]},
+    {kind:'dir',name:'cold_facts/',n:96,children:[
+      {kind:'file',name:'it_trains.md',size:'22 KB',refs:36,score:'A'},
+      {kind:'file',name:'uk_virgin.md',size:'17 KB',refs:21,score:'A'},
+      {kind:'file',name:'es_ave.md',size:'13 KB',refs:14,score:'B'},
+    ]},
+    {kind:'dir',name:'scripts/',n:60,children:[
+      {kind:'file',name:'45s_pov.md',size:'4 KB',refs:52,score:'S',hot:true},
+      {kind:'file',name:'30s_voiceover.md',size:'3 KB',refs:38,score:'A'},
+      {kind:'file',name:'60s_story.md',size:'5 KB',refs:14,score:'B'},
+    ]},
+  ]},
+  {kind:'dir',name:'skills/',n:38,desc:'Agent 方法论',children:[
+    {kind:'dir',name:'viral/',n:7,children:[
+      {kind:'file',name:'pull-viral-videos/SKILL.md',size:'2.1 KB',skill:true},
+      {kind:'file',name:'find-rewritable-scripts/SKILL.md',size:'1.8 KB',skill:true},
+      {kind:'file',name:'hook-mining/SKILL.md',size:'2.4 KB',skill:true},
+    ]},
+    {kind:'dir',name:'topic/',n:7},
+    {kind:'dir',name:'script/',n:7,children:[
+      {kind:'file',name:'write-script/SKILL.md',size:'3.2 KB',skill:true,pin:true},
+      {kind:'file',name:'rewrite-localize/SKILL.md',size:'2.1 KB',skill:true},
+    ]},
+    {kind:'dir',name:'material/',n:6},
+    {kind:'dir',name:'edit/',n:6},
+    {kind:'dir',name:'publish/',n:5},
+  ]},
+  {kind:'dir',name:'memory/',n:142,desc:'三层时效持久化',children:[
+    {kind:'dir',name:'short/',n:24,desc:'session 级',children:[
+      {kind:'file',name:'session_s_abc123.json',size:'42 KB',mtime:'刚刚',live:true},
+    ]},
+    {kind:'dir',name:'daily/',n:7,desc:'7 天滚动',children:[
+      {kind:'file',name:'2026-04-26.md',size:'18 KB'},
+      {kind:'file',name:'2026-04-25.md',size:'22 KB'},
+    ]},
+    {kind:'dir',name:'long/',n:12,desc:'永久',children:[
+      {kind:'file',name:'user_prefs.md',size:'4 KB',pin:true},
+      {kind:'file',name:'operator_rules.md',size:'7 KB',pin:true},
+    ]},
+  ]},
+];
+
+/* Journey stages */
+const JOURNEY = [
+  {t:'09:00',title:'早会简报',role:'用户',ag:false,who:'璐璐打开 TripFlow，主页推送昨夜 Agent 整理的简报',d:'D1+D2',entity:'briefing'},
+  {t:'09:02',title:'圈定方向',role:'用户',ag:false,who:'选「意铁亲子」业务线，目标 45s 口播',d:'D2',entity:'topic'},
+  {t:'09:04',title:'选题归因',role:'Agent',ag:true,who:'D2 调 trends + history + calendar 给出 6 条选题卡',d:'D2',entity:'topic'},
+  {t:'09:08',title:'点 "写脚本"',role:'用户',ag:false,who:'快捷动作 → 触发组合意图 C2.1 topic_to_draft',d:'D2→D3',entity:'topic'},
+  {t:'09:10',title:'素材准备',role:'Agent',ag:true,who:'D3 调 knowledge_search + get_hooks + audit_script',d:'D3',entity:'script'},
+  {t:'09:14',title:'查看分镜',role:'用户',ag:false,who:'分段编辑钩子 / 正文 / CTA，A/B 比较钩子',d:'D3',entity:'script'},
+  {t:'09:18',title:'召回素材',role:'Agent',ag:true,who:'D4 parse_script → recall_materials → detect_gaps',d:'D4',entity:'materialPack'},
+  {t:'09:22',title:'缺口决策',role:'用户',ag:false,who:'15-20s 亲子缺口 → 选「近似替代」继续',d:'D4',entity:'materialPack'},
+  {t:'09:24',title:'自动粗剪',role:'Agent',ag:true,who:'D5 create_project → smart_cut → gen_subtitle',d:'D5',entity:'project'},
+  {t:'09:32',title:'微调',role:'用户',ag:false,who:'在 Max 工程中调 23-25s 口播对齐',d:'D5',entity:'project'},
+  {t:'09:38',title:'三平台文案',role:'Agent',ag:true,who:'D6 audit_content → adapt_caption × 3',d:'D6',entity:'project'},
+  {t:'09:42',title:'定时发布',role:'用户',ag:false,who:'确认 19:00 发抖音、19:10 XHS、19:20 TK',d:'D6',entity:'published'},
+  {t:'次日',title:'数据回流',role:'Agent',ag:true,who:'调度器 24h 自动 fetch_post_metrics + 推送结果',d:'D6→D1',entity:'published'},
+];
+
+/* =============================================================
+   ATOMIC UI primitives
+   ============================================================= */
+const Pill = ({children,tone='ink'})=>{
+  const map={ink:{bg:'#1a1815',c:'#fff'},soft:{bg:'#ebe6dd',c:'#3a342c'},
+    accent:{bg:'#d6532b',c:'#fff'},
+    ghost:{bg:'transparent',c:'#6b6358',b:'1px solid #e0d8cc'}};
+  const s=map[tone]||map.ink;
+  return <span style={{display:'inline-flex',alignItems:'center',gap:4,padding:'3px 8px',borderRadius:4,fontSize:10,fontWeight:600,letterSpacing:'.04em',textTransform:'uppercase',background:s.bg,color:s.c,border:s.b||'none'}}>{children}</span>;
+};
+const Glyph = ({d,size=20})=>(
+  <span style={{width:size,height:size,display:'inline-flex',alignItems:'center',justifyContent:'center',fontFamily:'JetBrains Mono',fontWeight:700,fontSize:size*.55,background:d.color,color:'#fff',borderRadius:4,letterSpacing:0}}>{d.glyph}</span>
+);
+const Score = ({s})=>{
+  const map={S:{bg:'#1a1815',c:'#fff'},A:{bg:'#d6532b',c:'#fff'},B:{bg:'#a87b2d',c:'#fff'},C:{bg:'#9a9286',c:'#fff'}};
+  const m=map[s]||map.B;
+  return <span className="mono" style={{display:'inline-flex',alignItems:'center',justifyContent:'center',width:18,height:18,borderRadius:3,background:m.bg,color:m.c,fontSize:10,fontWeight:700}}>{s}</span>;
+};
+
+/* =============================================================
+   FRAME 1 · Cover & system map
+   ============================================================= */
+function FrameCover(){
+  return <div style={{height:'100%',display:'grid',gridTemplateColumns:'1.1fr 1fr',background:'var(--paper)'}}>
+    <div style={{padding:'72px 64px 48px',display:'flex',flexDirection:'column',justifyContent:'space-between',borderRight:'1px solid var(--line)'}}>
+      <div>
+        <div style={{display:'flex',alignItems:'center',gap:10,marginBottom:48}}>
+          <div style={{width:36,height:36,background:'var(--ink)',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',borderRadius:6,fontFamily:'JetBrains Mono',fontWeight:800,fontSize:18}}>T</div>
+          <div className="mono" style={{fontSize:12,letterSpacing:'.18em',color:'var(--ink-3)'}}>TRIPFLOW · AGENT V2</div>
+        </div>
+        <div className="serif" style={{fontSize:88,lineHeight:.95,letterSpacing:'-.04em',fontWeight:500,marginBottom:16}}>
+          Agent 不是<br/>
+          <span style={{fontStyle:'italic',color:'var(--accent)'}}>聊天框</span>。<br/>
+          它是工作伙伴。
+        </div>
+        <div style={{fontSize:15,lineHeight:1.7,color:'var(--ink-2)',maxWidth:520,marginTop:24}}>
+          一个为欧洲铁路短视频矩阵设计的 Agentic 工作系统。覆盖 6 个业务域、38 个意图、20+ 工具与 3 层记忆。本文档展示完整产品形态、用户旅程与全流程交互。
+        </div>
+      </div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:20,paddingTop:48,borderTop:'1px solid var(--line)'}}>
+        {[['6','业务 SubAgent'],['38','业务意图'],['15','组合工作流'],['1','统一旅程']].map(([n,l])=>
+          <div key={l}>
+            <div className="mono" style={{fontSize:36,fontWeight:700,letterSpacing:'-.04em'}}>{n}</div>
+            <div style={{fontSize:11,color:'var(--ink-3)',marginTop:4}}>{l}</div>
+          </div>
+        )}
+      </div>
+    </div>
+    <div style={{padding:'72px 64px',display:'flex',flexDirection:'column',gap:32,background:'var(--bg)',position:'relative',overflow:'hidden'}}>
+      <div className="mono" style={{fontSize:11,letterSpacing:'.18em',color:'var(--ink-3)'}}>包含</div>
+      <div style={{display:'flex',flexDirection:'column',gap:14}}>
+        {[
+          ['01','系统地图 · 五层架构 + 6 SubAgent'],
+          ['02','用户旅程 · 一次完整工作日'],
+          ['03','主控台 · 早会简报 + 工作队列'],
+          ['04','D1 爆款抓取 · 透明管线'],
+          ['05','D2 选题洞察 · 归因卡'],
+          ['06','D3 脚本工作区 · 段落级 A/B'],
+          ['07','D4 素材库 · Moxt 文件系统'],
+          ['08','D5 剪辑工程 · 智能粗剪'],
+          ['09','D6 审核发布 · 多平台调度'],
+          ['10','资产关系图谱 · 引用追溯'],
+          ['11','Agent 透明日志 · 思考流'],
+        ].map(([n,t])=>
+          <div key={n} style={{display:'flex',gap:16,alignItems:'baseline',padding:'4px 0',borderBottom:'1px dashed var(--line)'}}>
+            <div className="mono" style={{fontSize:11,color:'var(--ink-4)',width:24}}>{n}</div>
+            <div style={{fontSize:14,fontWeight:500}}>{t}</div>
+          </div>
+        )}
+      </div>
+    </div>
+  </div>;
+}
+
+/* =============================================================
+   FRAME 2 · System map  五层架构 + 6 SubAgent
+   ============================================================= */
+function FrameSystemMap(){
+  const layers=[
+    {id:'L1',n:'L1',t:'用户接入 · Interface',d:'对话 + 工作区 + 资产库 · 我们的前端'},
+    {id:'L2',n:'L2',t:'主 Agent · Router',d:'意图识别 6 阶段 · 路由 · 上下文打包 · 对象栈'},
+    {id:'L3',n:'L3',t:'业务 SubAgent · 6 域',d:'独立执行域 · Agent Loop'},
+    {id:'L4',n:'L4',t:'能力层 · Skill + Tool',d:'方法论 (Markdown) + 原子能力 (MCP)'},
+    {id:'L5',n:'L5',t:'基础设施',d:'Postgres + 文件系统 + Max 平台 + Dify + 外部 API'},
+  ];
+  return <div style={{height:'100%',padding:'40px 56px',display:'flex',flexDirection:'column',background:'var(--paper)'}}>
+    <div style={{display:'flex',alignItems:'baseline',gap:14,marginBottom:24}}>
+      <div className="mono" style={{fontSize:11,letterSpacing:'.18em',color:'var(--ink-3)'}}>F01 · 系统地图</div>
+      <div className="serif" style={{fontSize:36,letterSpacing:'-.02em',fontWeight:500}}>五层架构 × 6 个业务 SubAgent</div>
+    </div>
+    <div style={{display:'grid',gridTemplateColumns:'320px 1fr',gap:32,flex:1}}>
+      <div style={{display:'flex',flexDirection:'column',gap:8}}>
+        {layers.map((l,i)=>
+          <div key={l.id} style={{padding:'14px 16px',background:i===2?'var(--ink)':'var(--bg)',color:i===2?'#fff':'var(--ink)',border:'1px solid var(--line)',borderRadius:6,position:'relative'}}>
+            <div className="mono" style={{fontSize:10,letterSpacing:'.14em',opacity:.7}}>{l.n}</div>
+            <div style={{fontSize:14,fontWeight:600,marginTop:2}}>{l.t}</div>
+            <div style={{fontSize:11,opacity:.7,marginTop:3,lineHeight:1.5}}>{l.d}</div>
+          </div>
+        )}
+      </div>
+      <div style={{display:'flex',flexDirection:'column',gap:14}}>
+        <div className="mono" style={{fontSize:10,letterSpacing:'.18em',color:'var(--ink-4)'}}>L3 · 6 SubAgent</div>
+        <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:10,flex:1}}>
+          {DOMAINS.map(d=>
+            <div key={d.id} style={{border:'1px solid var(--line)',borderRadius:6,padding:14,background:'var(--bg)',display:'flex',flexDirection:'column',gap:8}}>
+              <div style={{display:'flex',alignItems:'center',justifyContent:'space-between'}}>
+                <div style={{display:'flex',alignItems:'center',gap:8}}>
+                  <Glyph d={d}/>
+                  <div>
+                    <div className="mono" style={{fontSize:10,color:'var(--ink-4)',letterSpacing:'.1em'}}>{d.id}</div>
+                    <div style={{fontSize:13,fontWeight:600}}>{d.name}</div>
+                  </div>
+                </div>
+                <div className="mono" style={{fontSize:10,color:'var(--ink-4)'}}>{INTENTS[d.id].length} 意图</div>
+              </div>
+              <div style={{fontSize:11,color:'var(--ink-3)',lineHeight:1.5}}>{d.desc}</div>
+              <div style={{display:'flex',flexWrap:'wrap',gap:3,marginTop:'auto'}}>
+                {INTENTS[d.id].slice(0,4).map(it=>
+                  <span key={it.id} className="mono" style={{fontSize:9,padding:'2px 5px',background:'var(--paper)',color:'var(--ink-3)',borderRadius:2,border:'1px solid var(--line)'}}>{it.id}</span>
+                )}
+                {INTENTS[d.id].length>4 && <span className="mono" style={{fontSize:9,padding:'2px 5px',color:'var(--ink-4)'}}>+{INTENTS[d.id].length-4}</span>}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+    <div style={{marginTop:24,paddingTop:20,borderTop:'1px solid var(--line)',display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:20}}>
+      {[
+        ['对象引用','UI 上每个卡片是带 ID 的 entity，不靠自然语言猜「这个」'],
+        ['会话对象栈','最近 10 个对象 30min TTL，"它的钩子"自动消解'],
+        ['组合意图','15 个 YAML 工作流模板，跨 SubAgent 串行编排'],
+        ['Bridge 对象','VideoContext / Script / MaterialPack 等标准协议'],
+      ].map(([t,d])=>
+        <div key={t}>
+          <div style={{fontSize:12,fontWeight:600,letterSpacing:'-.01em'}}>{t}</div>
+          <div style={{fontSize:11,color:'var(--ink-3)',marginTop:4,lineHeight:1.6}}>{d}</div>
+        </div>
+      )}
+    </div>
+  </div>;
+}
+
+/* =============================================================
+   FRAME 3 · User journey map
+   ============================================================= */
+function FrameJourney(){
+  const xs = JOURNEY.map((_,i)=>80 + i*(1280/(JOURNEY.length-1)));
+  const userY=200,agentY=420;
+  return <div style={{height:'100%',padding:'40px 48px',display:'flex',flexDirection:'column',background:'var(--paper)'}}>
+    <div style={{display:'flex',alignItems:'baseline',gap:14,marginBottom:8}}>
+      <div className="mono" style={{fontSize:11,letterSpacing:'.18em',color:'var(--ink-3)'}}>F02 · 用户旅程图</div>
+      <div className="serif" style={{fontSize:36,letterSpacing:'-.02em',fontWeight:500}}>璐璐的一天 · 从早会简报到次日数据回流</div>
+    </div>
+    <div style={{fontSize:12,color:'var(--ink-3)',marginBottom:20}}>一次完整 45s 意铁亲子内容生产 · 共 13 个交互节点 · 跨越 6 个业务域</div>
+    <div style={{flex:1,position:'relative',background:'var(--bg)',borderRadius:8,border:'1px solid var(--line)',overflow:'hidden'}}>
+      <svg width="100%" height="100%" viewBox="0 0 1380 600" style={{position:'absolute',inset:0}}>
+        {/* lanes */}
+        <line x1="0" x2="1380" y1={userY-30} y2={userY-30} stroke="#e0d8cc" strokeDasharray="2 4"/>
+        <line x1="0" x2="1380" y1={userY+30} y2={userY+30} stroke="#e0d8cc" strokeDasharray="2 4"/>
+        <line x1="0" x2="1380" y1={agentY-30} y2={agentY-30} stroke="#e0d8cc" strokeDasharray="2 4"/>
+        <line x1="0" x2="1380" y1={agentY+30} y2={agentY+30} stroke="#e0d8cc" strokeDasharray="2 4"/>
+        <text x="20" y={userY+5} fontSize="11" fontFamily="JetBrains Mono" fill="#9a9286" letterSpacing="2">USER</text>
+        <text x="20" y={agentY+5} fontSize="11" fontFamily="JetBrains Mono" fill="#9a9286" letterSpacing="2">AGENT</text>
+        {/* connecting path */}
+        <path d={JOURNEY.map((j,i)=>`${i===0?'M':'L'} ${xs[i]} ${j.ag?agentY:userY}`).join(' ')} fill="none" stroke="#d6532b" strokeWidth="1.5" strokeDasharray="3 3" opacity=".5"/>
+        {/* nodes */}
+        {JOURNEY.map((j,i)=>{
+          const y=j.ag?agentY:userY;
+          return <g key={i}>
+            <circle cx={xs[i]} cy={y} r="6" fill={j.ag?'#1a1815':'#d6532b'}/>
+            <line x1={xs[i]} x2={xs[i]} y1={j.ag?userY+10:userY-10} y2={j.ag?agentY-10:userY-10} stroke="#d2c8b8" strokeWidth="1"/>
+            <text x={xs[i]} y={30} fontSize="10" fontFamily="JetBrains Mono" fill="#6b6358" textAnchor="middle">{j.t}</text>
+            <text x={xs[i]} y={48} fontSize="11" fontWeight="600" fill="#1a1815" textAnchor="middle">{j.title}</text>
+            <text x={xs[i]} y={64} fontSize="9" fontFamily="JetBrains Mono" fill="#9a9286" textAnchor="middle" letterSpacing="1">{j.d}</text>
+            <foreignObject x={xs[i]-50} y={y+18} width="100" height="80">
+              <div style={{fontSize:9.5,color:'#6b6358',textAlign:'center',lineHeight:1.45}}>{j.who}</div>
+            </foreignObject>
+          </g>;
+        })}
+        {/* domain band at bottom */}
+        <rect x="0" y="540" width="1380" height="60" fill="#fbfaf6"/>
+        <text x="20" y="560" fontSize="10" fontFamily="JetBrains Mono" fill="#9a9286" letterSpacing="2">业务域</text>
+        {DOMAINS.map((d,i)=>
+          <g key={d.id} transform={`translate(${130+i*200},553)`}>
+            <rect width="180" height="32" rx="3" fill={d.color} opacity=".08"/>
+            <rect width="3" height="32" fill={d.color}/>
+            <text x="12" y="14" fontSize="9" fontFamily="JetBrains Mono" fill={d.color} letterSpacing="1.5">{d.id}</text>
+            <text x="12" y="26" fontSize="11" fontWeight="600" fill="#1a1815">{d.name}</text>
+          </g>
+        )}
+      </svg>
+    </div>
+    <div style={{marginTop:18,display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:14}}>
+      {[
+        ['情绪低点','缺口检测时如果替代不合意，路径断裂感强'],
+        ['可见性原则','每个 Agent 节点必须可点开 → 看 Tool 日志 + 决策依据'],
+        ['可逆性','发布前 30min 撤回窗 · 整链路任意节点回滚'],
+        ['沉淀闭环','发布 24h 后爆款自动归档至 wiki/hooks · 反哺下次创作'],
+      ].map(([t,d])=>
+        <div key={t} style={{padding:'10px 12px',background:'var(--bg)',border:'1px solid var(--line)',borderRadius:6}}>
+          <div style={{fontSize:11,fontWeight:700,letterSpacing:'-.01em',color:'var(--accent)'}}>{t}</div>
+          <div style={{fontSize:11,color:'var(--ink-3)',marginTop:3,lineHeight:1.5}}>{d}</div>
+        </div>
+      )}
+    </div>
+  </div>;
+}
+
+/* =============================================================
+   APP CHROME shared by F4..F11 — sidebar + topbar + chat
+   ============================================================= */
+function Sidebar({active='home', expanded='wiki', mini=false}){
+  const items=[
+    {id:'home',n:'主控台',k:'⌘1'},
+    {id:'viral',n:'爆款抓取',d:'D1',c:DOMAINS[0].color,k:'⌘2'},
+    {id:'topic',n:'选题洞察',d:'D2',c:DOMAINS[1].color,k:'⌘3'},
+    {id:'script',n:'脚本工作区',d:'D3',c:DOMAINS[2].color,k:'⌘4'},
+    {id:'material',n:'素材库',d:'D4',c:DOMAINS[3].color,k:'⌘5'},
+    {id:'edit',n:'剪辑工程',d:'D5',c:DOMAINS[4].color,k:'⌘6'},
+    {id:'publish',n:'审核发布',d:'D6',c:DOMAINS[5].color,k:'⌘7'},
+  ];
+  return <div style={{width:mini?60:218,background:'var(--paper)',borderRight:'1px solid var(--line)',display:'flex',flexDirection:'column',flexShrink:0}}>
+    <div style={{padding:mini?'18px 14px':'18px 16px',display:'flex',alignItems:'center',gap:10,borderBottom:'1px solid var(--line)'}}>
+      <div style={{width:28,height:28,background:'var(--ink)',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',borderRadius:5,fontFamily:'JetBrains Mono',fontWeight:800,fontSize:14}}>T</div>
+      {!mini && <div>
+        <div style={{fontSize:13,fontWeight:700,letterSpacing:'-.01em'}}>TripFlow</div>
+        <div className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.1em'}}>IT · 璐璐</div>
+      </div>}
+    </div>
+    <div style={{padding:'10px 8px',display:'flex',flexDirection:'column',gap:1}}>
+      {items.map(it=>{
+        const a=active===it.id;
+        return <button key={it.id} style={{display:'flex',alignItems:'center',gap:10,padding:mini?'8px':'7px 10px',borderRadius:5,background:a?'var(--bg-warm)':'transparent',color:a?'var(--ink)':'var(--ink-2)',position:'relative',justifyContent:mini?'center':'flex-start'}}>
+          <span style={{width:6,height:6,borderRadius:99,background:it.c||'var(--ink-3)',flexShrink:0}}/>
+          {!mini && <>
+            <span style={{fontSize:12,fontWeight:a?600:500,flex:1,textAlign:'left'}}>{it.n}</span>
+            {it.d && <span className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.06em'}}>{it.d}</span>}
+          </>}
+        </button>;
+      })}
+    </div>
+    {!mini && <>
+      <div style={{padding:'12px 14px 6px',marginTop:8,borderTop:'1px solid var(--line)'}}>
+        <div className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.16em'}}>文件系统</div>
+      </div>
+      <div style={{padding:'2px 8px',display:'flex',flexDirection:'column',gap:1,fontSize:11.5}}>
+        {[
+          {n:'raw/',c:'#9a9286',d:'1,284'},
+          {n:'wiki/',c:'#d6532b',d:'386',hot:true},
+          {n:'skills/',c:'#3f6b4f',d:'38'},
+          {n:'memory/',c:'#3d5a7a',d:'142'},
+        ].map(f=>
+          <div key={f.n} style={{display:'flex',alignItems:'center',gap:8,padding:'5px 8px',borderRadius:4,color:'var(--ink-2)',background:expanded===f.n.replace('/','')?'var(--bg-warm)':'transparent'}}>
+            <span className="mono" style={{color:f.c,fontWeight:600}}>{f.n}</span>
+            <span className="mono" style={{fontSize:9,color:'var(--ink-4)',marginLeft:'auto'}}>{f.d}</span>
+            {f.hot && <span style={{width:5,height:5,borderRadius:99,background:'var(--accent)'}}/>}
+          </div>
+        )}
+      </div>
+      <div style={{marginTop:'auto',padding:14,borderTop:'1px solid var(--line)',background:'var(--bg)'}}>
+        <div className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.16em',marginBottom:6}}>对象栈 · 4/10</div>
+        <div style={{display:'flex',flexDirection:'column',gap:3}}>
+          {[
+            {t:'topic',v:'意铁亲子卧铺',c:DOMAINS[1].color},
+            {t:'script',v:'45s_pov_v3',c:DOMAINS[2].color},
+            {t:'pack',v:'mat_pk_092',c:DOMAINS[3].color},
+            {t:'project',v:'max_proj_…',c:DOMAINS[4].color},
+          ].map(o=>
+            <div key={o.v} style={{display:'flex',alignItems:'center',gap:6,fontSize:10}}>
+              <span style={{width:4,height:4,borderRadius:99,background:o.c}}/>
+              <span className="mono" style={{color:'var(--ink-4)',width:42}}>{o.t}</span>
+              <span style={{color:'var(--ink-2)',fontWeight:500}}>{o.v}</span>
+            </div>
+          )}
+        </div>
+      </div>
+    </>}
+  </div>;
+}
+
+function Topbar({title,sub,domain,actions}){
+  return <div style={{height:54,borderBottom:'1px solid var(--line)',padding:'0 22px',display:'flex',alignItems:'center',gap:14,background:'var(--paper)'}}>
+    {domain && <Glyph d={domain} size={22}/>}
+    <div>
+      <div style={{fontSize:14,fontWeight:600,letterSpacing:'-.01em'}}>{title}</div>
+      {sub && <div className="mono" style={{fontSize:10,color:'var(--ink-4)',letterSpacing:'.06em'}}>{sub}</div>}
+    </div>
+    <div style={{flex:1}}/>
+    <div className="mono" style={{fontSize:10,padding:'4px 8px',background:'var(--bg-warm)',borderRadius:4,color:'var(--ink-3)',letterSpacing:'.08em'}}>⌘K · 命令</div>
+    {actions}
+    <div style={{width:28,height:28,borderRadius:99,background:'var(--accent)',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontSize:11,fontWeight:600}}>璐</div>
+  </div>;
+}
+
+function ChatPanel({thread,thinking}){
+  return <div style={{width:340,borderLeft:'1px solid var(--line)',background:'var(--paper)',display:'flex',flexDirection:'column',flexShrink:0}}>
+    <div style={{padding:'14px 16px',borderBottom:'1px solid var(--line)',display:'flex',alignItems:'center',gap:8}}>
+      <div style={{width:6,height:6,borderRadius:99,background:'var(--green)',animation:'pulse 2s infinite'}}/>
+      <div style={{fontSize:12,fontWeight:600}}>主 Agent</div>
+      <div className="mono" style={{fontSize:9,color:'var(--ink-4)',marginLeft:'auto',letterSpacing:'.08em'}}>SESSION s_abc123</div>
+    </div>
+    <div className="scrollbar" style={{flex:1,overflow:'auto',padding:'14px 16px',display:'flex',flexDirection:'column',gap:14}}>
+      {thread.map((m,i)=>
+        <div key={i} style={{display:'flex',flexDirection:'column',gap:4}}>
+          <div className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.08em'}}>{m.who} · {m.t}</div>
+          <div style={{fontSize:12,lineHeight:1.55,padding:'8px 11px',borderRadius:6,background:m.who==='璐璐'?'var(--bg-warm)':'transparent',border:m.who==='璐璐'?'none':'1px solid var(--line)',color:'var(--ink-2)'}}>{m.text}</div>
+          {m.intent && <div className="mono" style={{fontSize:9,color:'var(--accent)',letterSpacing:'.06em',paddingLeft:11}}>→ {m.intent}</div>}
+          {m.tools && <div style={{display:'flex',flexWrap:'wrap',gap:4,paddingLeft:11}}>
+            {m.tools.map((t,j)=><span key={j} className="mono" style={{fontSize:9,padding:'2px 5px',background:'var(--ink)',color:'#fff',borderRadius:2}}>{t}</span>)}
+          </div>}
+        </div>
+      )}
+      {thinking && <div style={{display:'flex',alignItems:'center',gap:8,padding:'10px 12px',background:'var(--bg-warm)',borderRadius:6}}>
+        <div style={{display:'flex',gap:3}}>
+          <span style={{width:5,height:5,borderRadius:99,background:'var(--ink-3)',animation:'bounce 1.4s infinite'}}/>
+          <span style={{width:5,height:5,borderRadius:99,background:'var(--ink-3)',animation:'bounce 1.4s infinite .2s'}}/>
+          <span style={{width:5,height:5,borderRadius:99,background:'var(--ink-3)',animation:'bounce 1.4s infinite .4s'}}/>
+        </div>
+        <span style={{fontSize:11,color:'var(--ink-3)'}}>{thinking}</span>
+      </div>}
+    </div>
+    <div style={{padding:'12px 14px',borderTop:'1px solid var(--line)'}}>
+      <div style={{display:'flex',alignItems:'center',gap:8,padding:'8px 10px',border:'1px solid var(--line-2)',borderRadius:6,background:'var(--bg)'}}>
+        <span style={{fontSize:13,color:'var(--ink-4)'}}>说点什么…</span>
+        <div style={{flex:1}}/>
+        <span className="mono" style={{fontSize:9,color:'var(--ink-4)'}}>↵</span>
+      </div>
+      <div style={{display:'flex',gap:4,marginTop:8,flexWrap:'wrap'}}>
+        {['@资产','/skill','#业务线','📎'].map(s=>
+          <span key={s} className="mono" style={{fontSize:10,padding:'3px 7px',background:'var(--bg-warm)',borderRadius:3,color:'var(--ink-3)'}}>{s}</span>
+        )}
+      </div>
+    </div>
+  </div>;
+}
+
+const AppShell = ({active,title,sub,domain,actions,thread,thinking,children})=>(
+  <div style={{height:'100%',display:'flex',background:'var(--bg)'}}>
+    <Sidebar active={active}/>
+    <div style={{flex:1,display:'flex',flexDirection:'column',minWidth:0}}>
+      <Topbar title={title} sub={sub} domain={domain} actions={actions}/>
+      <div style={{flex:1,overflow:'hidden',position:'relative'}}>{children}</div>
+    </div>
+    <ChatPanel thread={thread} thinking={thinking}/>
+  </div>
+);
+
+/* =============================================================
+   FRAME 4 · 主控台 Home
+   ============================================================= */
+function FrameHome(){
+  const thread=[
+    {who:'Agent',t:'09:00',text:'早上好璐璐。昨夜抓到 142 条新爆款，1 条进入仿写候选。你今天想做什么？'},
+    {who:'璐璐',t:'09:01',text:'先看看意铁亲子有什么可做的'},
+    {who:'Agent',t:'09:01',text:'好的，路由到选题洞察 D2',intent:'topic.weekly_brief · biz=it · scene=family',tools:['get_topic_leaderboard','search_keyword_trend','query_topic_history']},
+  ];
+  return <AppShell active="home" title="主控台" sub="2026-04-26 · 周日" thread={thread} thinking="选题归因中…">
+    <div className="scrollbar" style={{height:'100%',overflow:'auto',padding:'24px 28px'}}>
+      <div style={{marginBottom:18}}>
+        <div className="serif" style={{fontSize:34,letterSpacing:'-.02em',fontWeight:500}}>早上好，璐璐</div>
+        <div style={{fontSize:13,color:'var(--ink-3)',marginTop:4}}>过去 12 小时 · Agent 抓到 <strong style={{color:'var(--ink)'}}>142 条爆款</strong>、归类 <strong style={{color:'var(--ink)'}}>6 个新选题</strong>、整理 <strong style={{color:'var(--ink)'}}>3 条钩子</strong>到 wiki/</div>
+      </div>
+
+      <div style={{display:'grid',gridTemplateColumns:'1.6fr 1fr',gap:16,marginBottom:18}}>
+        {/* Briefing */}
+        <div style={{background:'var(--paper)',border:'1px solid var(--line)',borderRadius:8,padding:18}}>
+          <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:14}}>
+            <Pill tone="ink">早会简报</Pill>
+            <div className="mono" style={{fontSize:10,color:'var(--ink-4)',letterSpacing:'.08em'}}>D1+D2 · 自动整理 · 02:00 编译</div>
+          </div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:14}}>
+            {[
+              {n:'+142',l:'新爆款',d:'IT 78 · UK 41 · ES 23',c:'var(--accent)'},
+              {n:'6',l:'新选题',d:'4 条来自上升搜索词',c:'var(--green)'},
+              {n:'1',l:'高潜仿写',d:'卧铺 · q-score 8.7',c:'var(--gold)'},
+            ].map(s=>
+              <div key={s.l} style={{padding:'12px 14px',background:'var(--bg)',borderRadius:6,borderLeft:`3px solid ${s.c}`}}>
+                <div className="mono serif" style={{fontSize:30,fontWeight:600,letterSpacing:'-.04em'}}>{s.n}</div>
+                <div style={{fontSize:12,fontWeight:600}}>{s.l}</div>
+                <div style={{fontSize:10,color:'var(--ink-3)',marginTop:2}}>{s.d}</div>
+              </div>
+            )}
+          </div>
+          <div style={{marginTop:14,paddingTop:14,borderTop:'1px dashed var(--line)'}}>
+            <div className="mono" style={{fontSize:10,color:'var(--ink-4)',letterSpacing:'.12em',marginBottom:8}}>建议优先处理</div>
+            <div style={{display:'flex',flexDirection:'column',gap:6}}>
+              {[
+                {p:'P0',t:'仿写「5 欧夜卧穿越阿尔卑斯」',d:'287k 播放 · 完播 47% · 适配你的意铁线',i:'C1.1'},
+                {p:'P1',t:'本周意铁亲子选题 6 条',d:'结合营销日历 5 月儿童节',i:'I2.1'},
+                {p:'P2',t:'《英铁雪线》数据回流',d:'昨日发布 · 24h 数据已就绪',i:'I6.5'},
+              ].map((s,i)=>
+                <div key={i} style={{display:'flex',alignItems:'center',gap:10,padding:'8px 10px',background:i===0?'var(--accent-soft)':'var(--bg)',borderRadius:5,cursor:'pointer'}}>
+                  <span className="mono" style={{fontSize:9,fontWeight:700,letterSpacing:'.06em',color:i===0?'var(--accent)':'var(--ink-4)'}}>{s.p}</span>
+                  <div style={{flex:1}}>
+                    <div style={{fontSize:12,fontWeight:600}}>{s.t}</div>
+                    <div style={{fontSize:10,color:'var(--ink-3)'}}>{s.d}</div>
+                  </div>
+                  <span className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.06em'}}>{s.i}</span>
+                  <span style={{fontSize:14,color:'var(--ink-3)'}}>›</span>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Pipeline live */}
+        <div style={{background:'var(--paper)',border:'1px solid var(--line)',borderRadius:8,padding:18}}>
+          <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:14}}>
+            <Pill tone="accent">实时 Pipeline</Pill>
+            <div style={{flex:1}}/>
+            <div style={{width:6,height:6,borderRadius:99,background:'var(--green)',animation:'pulse 2s infinite'}}/>
+          </div>
+          <div style={{display:'flex',flexDirection:'column',gap:6}}>
+            {[
+              {a:'D1',n:'pull-viral · IT',s:'done',t:'3.2s'},
+              {a:'D1',n:'extract-script × 12',s:'done',t:'42s'},
+              {a:'D1',n:'tag-videos-batch',s:'running',t:'12s/180'},
+              {a:'D2',n:'weekly-topic-brief',s:'queued',t:'-'},
+              {a:'D6',n:'fetch-post-metrics',s:'queued',t:'-'},
+            ].map((p,i)=>{
+              const d=DOMAINS.find(x=>x.id===p.a);
+              return <div key={i} style={{display:'flex',alignItems:'center',gap:8,padding:'7px 10px',background:p.s==='running'?'var(--bg-warm)':'transparent',borderRadius:4,border:'1px solid var(--line)'}}>
+                <span className="mono" style={{fontSize:9,color:d.color,fontWeight:700,letterSpacing:'.04em'}}>{p.a}</span>
+                <span className="mono" style={{fontSize:11,color:'var(--ink-2)',flex:1}}>{p.n}</span>
+                <span className="mono" style={{fontSize:9,color:p.s==='running'?'var(--accent)':p.s==='done'?'var(--green)':'var(--ink-4)',letterSpacing:'.06em'}}>{p.s}</span>
+                <span className="mono" style={{fontSize:9,color:'var(--ink-4)',width:42,textAlign:'right'}}>{p.t}</span>
+              </div>;
+            })}
+          </div>
+          <div style={{marginTop:12,paddingTop:12,borderTop:'1px dashed var(--line)',display:'flex',justifyContent:'space-between',fontSize:10,color:'var(--ink-3)'}}>
+            <span>本日 Token <span className="mono" style={{color:'var(--ink)'}}>184k</span></span>
+            <span>Tool 调用 <span className="mono" style={{color:'var(--ink)'}}>312</span></span>
+            <span>预算 <span className="mono" style={{color:'var(--green)'}}>62%</span></span>
+          </div>
+        </div>
+      </div>
+
+      {/* Quick start */}
+      <div style={{display:'grid',gridTemplateColumns:'repeat(6,1fr)',gap:10,marginBottom:18}}>
+        {DOMAINS.map(d=>
+          <div key={d.id} style={{background:'var(--paper)',border:'1px solid var(--line)',borderRadius:6,padding:'12px 14px',cursor:'pointer'}}>
+            <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:8}}>
+              <Glyph d={d} size={18}/>
+              <div className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.08em'}}>{d.id}</div>
+            </div>
+            <div style={{fontSize:12,fontWeight:600}}>{d.name}</div>
+            <div className="mono" style={{fontSize:9,color:'var(--ink-4)',marginTop:4,letterSpacing:'.04em'}}>{INTENTS[d.id].length} 意图 · {INTENTS[d.id][0].id}…</div>
+          </div>
+        )}
+      </div>
+
+      {/* Activity stream */}
+      <div style={{background:'var(--paper)',border:'1px solid var(--line)',borderRadius:8,padding:18}}>
+        <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:14}}>
+          <Pill tone="soft">动态</Pill>
+          <div className="mono" style={{fontSize:10,color:'var(--ink-4)',letterSpacing:'.08em'}}>近 24 小时 · 8 个事件</div>
+        </div>
+        <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:6}}>
+          {[
+            {t:'刚刚',a:'D1',e:'tag_videos_batch 完成 180/200，置信度 0.92'},
+            {t:'12 分钟前',a:'D6',e:'《英铁雪线》XHS 24h 数据：31k 播放 · 超基线 1.8x'},
+            {t:'45 分钟前',a:'D2',e:'识别新趋势：欧铁夜卧搜索周涨 +180%'},
+            {t:'1 小时前',a:'D6',e:'C6.2 触发：达到爆款阈值 → 归档 hooks/it_family.md#hk_023'},
+            {t:'02:00',a:'sys',e:'wiki/ 编译完成 · 新增 14 条钩子 · 索引 386 项'},
+            {t:'昨日',a:'D5',e:'《意铁罗马夜》3 平台导出完成 · 已定时 19:00 发布'},
+            {t:'昨日',a:'D3',e:'你保存了「卧铺×亲子」脚本到 wiki/scripts/45s_pov.md'},
+            {t:'昨日',a:'D4',e:'入库 12 条新素材 · 罗马中央车站 · 自动打标'},
+          ].map((r,i)=>{
+            const d=DOMAINS.find(x=>x.id===r.a);
+            return <div key={i} style={{display:'flex',alignItems:'baseline',gap:10,padding:'7px 8px',borderBottom:'1px dashed var(--line)'}}>
+              <span className="mono" style={{fontSize:9,color:'var(--ink-4)',width:64,letterSpacing:'.04em'}}>{r.t}</span>
+              <span className="mono" style={{fontSize:9,fontWeight:700,color:d?d.color:'var(--ink-3)',width:24,letterSpacing:'.04em'}}>{r.a}</span>
+              <span style={{fontSize:11,color:'var(--ink-2)',flex:1,lineHeight:1.5}}>{r.e}</span>
+            </div>;
+          })}
+        </div>
+      </div>
+    </div>
+  </AppShell>;
+}
+
+/* =============================================================
+   FRAME 5 · D1 爆款抓取 透明管线
+   ============================================================= */
+function FrameViral(){
+  const thread=[
+    {who:'璐璐',t:'09:32',text:'最近 7 天意铁能仿写的脚本'},
+    {who:'Agent',t:'09:32',text:'好。意图 viral.find_rewritable',intent:'I1.2',tools:['get_viral_videos','extract_video_script']},
+    {who:'Agent',t:'09:33',text:'拿到 3 条 q-score>7 候选，最高 8.7。要不要看「5 欧夜卧」那条的归因？'},
+  ];
+  const videos=[
+    {id:'tk_7234',t:'5 欧一晚睡在阿尔卑斯山上',plat:'TikTok',play:'287k',c:.47,q:8.7,creator:'@eurail_life',hot:true},
+    {id:'dy_8819',t:'意铁夜班卧铺真实体验',plat:'抖音',play:'192k',c:.41,q:8.2,creator:'@铁路日记'},
+    {id:'xhs_4421',t:'妈妈带娃坐欧铁的省钱攻略',plat:'XHS',play:'88k',c:.52,q:7.9,creator:'@小欧旅游'},
+  ];
+  return <AppShell active="viral" domain={DOMAINS[0]} title="爆款抓取" sub="D1 · viral_agent · 7 个意图" thread={thread}
+    actions={<><button className="btn">导出</button><button className="btn btn-primary">+ 新抓取</button></>}>
+    <div style={{height:'100%',display:'flex'}}>
+      {/* filter rail */}
+      <div style={{width:200,borderRight:'1px solid var(--line)',padding:'16px 14px',background:'var(--paper)'}}>
+        <div className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.16em',marginBottom:10}}>意图</div>
+        <div style={{display:'flex',flexDirection:'column',gap:1}}>
+          {INTENTS.D1.map((it,i)=>
+            <div key={it.id} style={{padding:'7px 9px',borderRadius:4,background:i===1?'var(--bg-warm)':'transparent',cursor:'pointer'}}>
+              <div className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.06em'}}>{it.id}</div>
+              <div style={{fontSize:11.5,fontWeight:i===1?600:500,marginTop:1}}>{it.name}</div>
+            </div>
+          )}
+        </div>
+        <div className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.16em',margin:'18px 0 8px'}}>过滤</div>
+        <div style={{display:'flex',flexDirection:'column',gap:8,fontSize:11}}>
+          {[['业务线','IT'],['时间窗','7d'],['平台','全部'],['类型','口播'],['完播 ≥','35%'],['脚本质量 ≥','7']].map(([k,v])=>
+            <div key={k} style={{display:'flex',justifyContent:'space-between',alignItems:'center',padding:'5px 8px',background:'var(--bg)',borderRadius:4}}>
+              <span style={{color:'var(--ink-3)'}}>{k}</span>
+              <span className="mono" style={{fontWeight:600}}>{v}</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* main */}
+      <div className="scrollbar" style={{flex:1,overflow:'auto',padding:'18px 22px'}}>
+        {/* pipeline strip */}
+        <div style={{background:'var(--paper)',border:'1px solid var(--line)',borderRadius:6,padding:'12px 14px',marginBottom:14}}>
+          <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:10}}>
+            <Pill tone="accent">透明管线</Pill>
+            <div className="mono" style={{fontSize:10,color:'var(--ink-4)',letterSpacing:'.06em'}}>I1.2 · find-rewritable-scripts · 0:42 总耗时</div>
+            <div style={{flex:1}}/>
+            <span className="mono" style={{fontSize:10,color:'var(--green)'}}>● 完成</span>
+          </div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(5,1fr)',gap:6}}>
+            {[
+              {n:'parse',d:'识别意图',t:'0.3s',l:'biz=it · 7d · q≥7'},
+              {n:'load_skill',d:'加载方法论',t:'0.1s',l:'find-rewritable-scripts'},
+              {n:'tool · viral',d:'get_viral_videos',t:'0.8s',l:'limit=80 · 命中 53'},
+              {n:'tool · script',d:'extract × 12',t:'38s',l:'q-score 二次过滤 → 3'},
+              {n:'render',d:'结构化',t:'0.4s',l:'3 张候选卡 + 钩子拆解'},
+            ].map((s,i)=>
+              <div key={i} style={{padding:'10px 11px',background:'var(--bg)',borderRadius:4,borderTop:'2px solid var(--accent)'}}>
+                <div className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.06em'}}>{i+1} · {s.n}</div>
+                <div style={{fontSize:11,fontWeight:600,marginTop:2}}>{s.d}</div>
+                <div className="mono" style={{fontSize:9,color:'var(--ink-3)',marginTop:4}}>{s.l}</div>
+                <div className="mono" style={{fontSize:9,color:'var(--accent)',marginTop:3,fontWeight:600}}>{s.t}</div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* candidates */}
+        <div style={{display:'flex',alignItems:'baseline',gap:10,marginBottom:10}}>
+          <div className="serif" style={{fontSize:18,fontWeight:600}}>仿写候选 · 3 条</div>
+          <div className="mono" style={{fontSize:10,color:'var(--ink-4)',letterSpacing:'.06em'}}>从 53 条爆款 + q-score≥7 筛出</div>
+        </div>
+        <div style={{display:'flex',flexDirection:'column',gap:10}}>
+          {videos.map((v,i)=>
+            <div key={v.id} style={{display:'grid',gridTemplateColumns:'140px 1fr 240px',gap:14,padding:14,background:'var(--paper)',border:'1px solid var(--line)',borderRadius:6,position:'relative'}}>
+              {v.hot && <div style={{position:'absolute',top:-1,right:-1,padding:'2px 6px',background:'var(--accent)',color:'#fff',fontSize:9,fontFamily:'JetBrains Mono',fontWeight:700,letterSpacing:'.08em',borderRadius:'0 6px 0 4px'}}>HOT</div>}
+              <div style={{aspectRatio:'9/16',background:`linear-gradient(135deg,${DOMAINS[i%6].color}22,${DOMAINS[(i+2)%6].color}33)`,borderRadius:4,position:'relative',overflow:'hidden'}}>
+                <div className="mono" style={{position:'absolute',bottom:6,left:6,fontSize:9,color:'#fff',background:'rgba(0,0,0,.5)',padding:'1px 4px',borderRadius:2}}>0:42</div>
+                <div className="mono" style={{position:'absolute',top:6,left:6,fontSize:8,color:'#fff',background:'rgba(0,0,0,.5)',padding:'1px 4px',borderRadius:2,letterSpacing:'.06em'}}>{v.plat}</div>
+              </div>
+              <div>
+                <div style={{display:'flex',alignItems:'baseline',gap:8,marginBottom:6}}>
+                  <div className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.06em'}}>{v.id}</div>
+                  <div style={{fontSize:10,color:'var(--ink-3)'}}>{v.creator}</div>
+                </div>
+                <div className="serif" style={{fontSize:18,fontWeight:600,letterSpacing:'-.01em',lineHeight:1.3,marginBottom:8}}>{v.t}</div>
+                <div style={{display:'flex',gap:14,marginBottom:10,fontSize:11}}>
+                  <span><span className="mono" style={{fontWeight:600}}>{v.play}</span> <span style={{color:'var(--ink-4)'}}>播放</span></span>
+                  <span><span className="mono" style={{fontWeight:600}}>{(v.c*100).toFixed(0)}%</span> <span style={{color:'var(--ink-4)'}}>完播</span></span>
+                  <span style={{color:'var(--ink-4)'}}>·</span>
+                  <span><span style={{color:'var(--ink-4)'}}>q-score</span> <Score s={v.q>=8.5?'S':'A'}/> <span className="mono" style={{fontWeight:600}}>{v.q}</span></span>
+                </div>
+                <div style={{padding:'8px 10px',background:'var(--bg)',borderLeft:'2px solid var(--accent)',fontSize:11.5,fontFamily:'Newsreader',fontStyle:'italic',color:'var(--ink-2)',lineHeight:1.5,marginBottom:8}}>
+                  "{i===0?'5 欧一晚睡在阿尔卑斯山上 — 你试过这种夜火车吗？':i===1?'凌晨 3 点的窗外，阿尔卑斯山在月光里…':'带娃坐欧铁，这 5 件事一定要提前做。'}"
+                  <div className="mono" style={{fontSize:9,color:'var(--ink-4)',marginTop:4,fontStyle:'normal'}}>钩子 · 0-{i===2?'4':'3'}s · 类型：{i===2?'数据':'冲突'}</div>
+                </div>
+                <div style={{display:'flex',gap:5,flexWrap:'wrap'}}>
+                  {['卧铺','夜班','阿尔卑斯',i===2?'亲子':'风景','利他知识'].map(t=>
+                    <span key={t} className="mono" style={{fontSize:9,padding:'2px 6px',background:'var(--bg-warm)',borderRadius:2,color:'var(--ink-3)'}}>{t}</span>
+                  )}
+                </div>
+              </div>
+              <div style={{borderLeft:'1px dashed var(--line)',paddingLeft:14,display:'flex',flexDirection:'column',gap:6}}>
+                <div className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.12em'}}>动作</div>
+                <button className="btn btn-accent" style={{justifyContent:'flex-start'}}>↻ 仿写 → C1.1</button>
+                <button className="btn">⌕ 找类似素材 → C1.2</button>
+                <button className="btn">⊕ 归档为案例 → C1.3</button>
+                <button className="btn">📊 归因 → I1.6</button>
+                <button className="btn">▶ 看原视频</button>
+                <div className="mono" style={{fontSize:9,color:'var(--ink-4)',marginTop:6,letterSpacing:'.06em'}}>已被引用 {v.q>=8.5?12:v.q>=8?7:3} 次</div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  </AppShell>;
+}
+
+/* =============================================================
+   FRAME 6 · D2 选题洞察
+   ============================================================= */
+function FrameTopic(){
+  const thread=[
+    {who:'璐璐',t:'09:02',text:'本周意铁亲子能做啥'},
+    {who:'Agent',t:'09:02',text:'路由 D2 · 我会综合爆款+上升词+历史+营销日历',intent:'I2.1 weekly-topic-brief',tools:['get_topic_leaderboard','search_keyword_trend','query_topic_history','get_marketing_calendar']},
+    {who:'Agent',t:'09:04',text:'6 条选题，按潜力排序。点选题卡可直接「写脚本」(C2.1) 或「深度调研」(C2.2)'},
+  ];
+  const topics=[
+    {id:'t_001',t:'5 月儿童节 · 意铁带娃免票全攻略',f:9.2,r:'营销日历 5/30 + 上升词「儿童节火车」+330% + 历史未发',keys:['儿童免票','5 月','家庭'],hk:'0 元就能让 4 岁娃坐上欧铁'},
+    {id:'t_002',t:'凌晨 3 点的阿尔卑斯卧铺',f:8.7,r:'D1 仿写候选 + 同主题 7d 3 条爆款 + 仅小红书 1 篇',keys:['夜卧','卧铺','风景'],hk:'5 欧睡在欧洲屋脊上'},
+    {id:'t_003',t:'米兰中央 → 罗马的隐藏景观线',f:8.1,r:'路线知识充足 + 上升词「意大利火车风景」+128%',keys:['路线','风景','攻略'],hk:'坐过这条线，飞机都不想坐了'},
+    {id:'t_004',t:'家庭票 vs 单买 · 省 56% 实测',f:7.9,r:'wiki/benefits/it_family_pass.md 已就绪',keys:['价格','利益点'],hk:'我妈说我们家这个价根本坐不起'},
+    {id:'t_005',t:'托斯卡纳小镇通票实操',f:7.4,r:'冷门但精准 · 转化率历史好',keys:['通票','深度游'],hk:'比租车便宜，比公交灵活'},
+    {id:'t_006',t:'欧洲妈妈圈推荐的 7 段火车',f:6.8,r:'外站资源迁移 · UK 业务线已做过',keys:['亲子','榜单'],hk:'这 7 段 90% 中国妈妈不知道'},
+  ];
+  return <AppShell active="topic" domain={DOMAINS[1]} title="选题洞察" sub="D2 · topic_agent · 7 个意图" thread={thread}>
+    <div className="scrollbar" style={{height:'100%',overflow:'auto',padding:'20px 24px'}}>
+      <div style={{display:'flex',alignItems:'center',gap:12,marginBottom:16}}>
+        <div className="serif" style={{fontSize:24,fontWeight:600,letterSpacing:'-.01em'}}>本周选题 · IT 业务线 · 亲子</div>
+        <div style={{flex:1}}/>
+        {['I2.1','I2.2','I2.3','I2.4','I2.5'].map((i,k)=>
+          <span key={i} className="mono" style={{fontSize:10,padding:'4px 8px',background:k===0?'var(--ink)':'var(--bg-warm)',color:k===0?'#fff':'var(--ink-3)',borderRadius:3,letterSpacing:'.04em'}}>{i}</span>
+        )}
+      </div>
+
+      {/* signals row */}
+      <div style={{display:'grid',gridTemplateColumns:'repeat(4,1fr)',gap:8,marginBottom:16}}>
+        {[
+          {l:'近 7d 同业务爆款',v:'18 条',d:'+ 23% wow',c:DOMAINS[0].color},
+          {l:'上升关键词',v:'12 个',d:'欧铁夜卧 +180%',c:DOMAINS[1].color},
+          {l:'营销日历',v:'2 个',d:'5/30 儿童节 · 6/1',c:DOMAINS[3].color},
+          {l:'历史撞车',v:'0 条',d:'30d 未做相似',c:DOMAINS[2].color},
+        ].map(s=>
+          <div key={s.l} style={{padding:'12px 14px',background:'var(--paper)',border:'1px solid var(--line)',borderRadius:6,borderLeft:`3px solid ${s.c}`}}>
+            <div className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.1em',textTransform:'uppercase'}}>{s.l}</div>
+            <div className="mono serif" style={{fontSize:24,fontWeight:600,letterSpacing:'-.02em',marginTop:2}}>{s.v}</div>
+            <div style={{fontSize:10,color:'var(--ink-3)',marginTop:2}}>{s.d}</div>
+          </div>
+        )}
+      </div>
+
+      {/* topic grid */}
+      <div style={{display:'grid',gridTemplateColumns:'repeat(2,1fr)',gap:10}}>
+        {topics.map((t,i)=>
+          <div key={t.id} style={{padding:14,background:'var(--paper)',border:'1px solid var(--line)',borderRadius:6,position:'relative',cursor:'pointer'}}>
+            <div style={{display:'flex',alignItems:'flex-start',gap:10}}>
+              <div style={{width:44,textAlign:'center'}}>
+                <div className="mono serif" style={{fontSize:22,fontWeight:700,letterSpacing:'-.02em',color:t.f>=8.5?'var(--accent)':'var(--ink)'}}>{t.f}</div>
+                <div className="mono" style={{fontSize:8,color:'var(--ink-4)',letterSpacing:'.08em'}}>FRESH</div>
+              </div>
+              <div style={{flex:1,minWidth:0}}>
+                <div style={{display:'flex',alignItems:'center',gap:6,marginBottom:4}}>
+                  <span className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.06em'}}>{t.id}</span>
+                  {i===0 && <Pill tone="accent">P0</Pill>}
+                </div>
+                <div className="serif" style={{fontSize:17,fontWeight:600,letterSpacing:'-.01em',lineHeight:1.3,marginBottom:6}}>{t.t}</div>
+                <div style={{padding:'6px 8px',background:'var(--bg)',borderRadius:4,fontSize:11,color:'var(--ink-3)',lineHeight:1.5,marginBottom:8,display:'flex',gap:6}}>
+                  <span className="mono" style={{fontSize:9,color:'var(--accent)',letterSpacing:'.06em',flexShrink:0}}>WHY</span>
+                  <span>{t.r}</span>
+                </div>
+                <div style={{padding:'6px 8px',background:'var(--accent-soft)',borderRadius:4,fontSize:11,fontFamily:'Newsreader',fontStyle:'italic',color:'var(--ink-2)',marginBottom:8}}>
+                  钩子建议："{t.hk}"
+                </div>
+                <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+                  <div style={{display:'flex',gap:4}}>
+                    {t.keys.map(k=><span key={k} className="mono" style={{fontSize:9,padding:'2px 5px',background:'var(--bg-warm)',borderRadius:2,color:'var(--ink-3)'}}>{k}</span>)}
+                  </div>
+                  <div style={{display:'flex',gap:5}}>
+                    <button className="btn" style={{padding:'4px 8px',fontSize:10}}>深度调研 C2.2</button>
+                    <button className="btn btn-primary" style={{padding:'4px 8px',fontSize:10}}>写脚本 C2.1 →</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  </AppShell>;
+}
+
+/* =============================================================
+   FRAME 7 · D3 脚本工作区  分段编辑 + A/B
+   ============================================================= */
+function FrameScript(){
+  const thread=[
+    {who:'璐璐',t:'09:08',text:'就用「凌晨 3 点的阿尔卑斯卧铺」这条写脚本',intent:'C2.1 topic_to_draft'},
+    {who:'Agent',t:'09:08',text:'传给 D3 · 业务线=it · 长度=45s',intent:'I3.1 write-script',tools:['knowledge_search','get_hooks','get_similar_scripts','audit_script']},
+    {who:'Agent',t:'09:10',text:'草稿就绪 · 钩子 3 条候选 · 利他来自 wiki/cold_facts/it_trains.md#line3'},
+  ];
+  const segs=[
+    {r:'hook',t:'0-3s',cn:'钩子',main:'5 欧一晚，睡在阿尔卑斯山上。',alt:['凌晨 3 点你猜窗外是什么？','你不会相信夜火车能这么便宜。'],hint:'仰拍火车进站 + 票价特写',ref:[{k:'wiki/hooks/it_family.md',hl:'#hk_023'}]},
+    {r:'body-A',t:'3-15s',cn:'背景 · 利他',main:'意大利铁路有夜班卧铺 ICN，从米兰开到那不勒斯，全程 9 小时。最便宜的座位铺位只要 5 欧。',hint:'地图动画 + 车厢内部',ref:[{k:'wiki/cold_facts/it_trains.md',hl:'#line3'}]},
+    {r:'body-B',t:'15-32s',cn:'核心体验',main:'凌晨 3 点会经过阿尔卑斯山段。月光照着雪线，窗外几乎没有光污染。我女儿第一次看到这种景色，趴在窗边没说话。',hint:'POV 窗外 + 孩子表情特写',ref:[{k:'wiki/hooks/it_family.md',hl:'#emo'}]},
+    {r:'body-C',t:'32-42s',cn:'对比 · 利益',main:'同样的距离，飞机要 90 欧加 2 小时通勤。坐这趟，省下的钱能在那不勒斯多吃 3 顿披萨。',hint:'价格对比卡片 + 披萨镜头',ref:[{k:'wiki/benefits/it_family_pass.md',hl:'#price'}]},
+    {r:'cta',t:'42-45s',cn:'CTA',main:'评论告诉我你想坐哪一段。',hint:'博主正脸特写',ref:[{k:'wiki/cta/safe_lib.md',hl:'#xhs'}]},
+  ];
+  return <AppShell active="script" domain={DOMAINS[2]} title="脚本工作区" sub='script_id = sc_45s_pov_v3 · biz=it · 45s · 草稿' thread={thread}
+    actions={<><button className="btn">分镜 →</button><button className="btn">预审 I3.6</button><button className="btn btn-primary">→ 找素材 C3.1</button></>}>
+    <div style={{height:'100%',display:'flex'}}>
+      {/* outline rail */}
+      <div style={{width:200,borderRight:'1px solid var(--line)',background:'var(--paper)',padding:'16px 12px'}}>
+        <div className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.16em',marginBottom:10}}>结构 · 45s</div>
+        <div style={{display:'flex',flexDirection:'column',gap:3}}>
+          {segs.map((s,i)=>
+            <div key={i} style={{padding:'7px 9px',borderRadius:4,background:i===2?'var(--bg-warm)':'transparent',cursor:'pointer',borderLeft:`3px solid ${['#d6532b','#a87b2d','#3f6b4f','#3d5a7a','#7a3d5a'][i]}`,paddingLeft:8}}>
+              <div className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.06em'}}>{s.t}</div>
+              <div style={{fontSize:11.5,fontWeight:i===2?600:500}}>{s.cn}</div>
+            </div>
+          )}
+        </div>
+        <div className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.16em',margin:'18px 0 8px'}}>评估</div>
+        <div style={{display:'flex',flexDirection:'column',gap:5}}>
+          {[['钩子',8.5,'A'],['信息密度',7.8,'A'],['节奏',8.2,'A'],['情绪曲线',7.4,'B'],['CTA',6.9,'B'],['合规',10,'S']].map(([k,v,s])=>
+            <div key={k} style={{display:'flex',alignItems:'center',gap:6,fontSize:11}}>
+              <Score s={s}/>
+              <span style={{flex:1,color:'var(--ink-3)'}}>{k}</span>
+              <span className="mono" style={{fontWeight:600,fontSize:10}}>{v}</span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* center: script editor */}
+      <div className="scrollbar" style={{flex:1,overflow:'auto',padding:'20px 28px',background:'var(--bg)'}}>
+        <div style={{maxWidth:760,margin:'0 auto'}}>
+          <div style={{padding:'14px 16px',background:'var(--paper)',border:'1px solid var(--line)',borderRadius:6,marginBottom:16}}>
+            <div style={{display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+              <div className="serif" style={{fontSize:22,fontWeight:600,letterSpacing:'-.01em'}}>凌晨 3 点的阿尔卑斯卧铺</div>
+              <div className="mono" style={{fontSize:10,color:'var(--ink-4)'}}>预估 44.8s · 字数 132 · 段落 5</div>
+            </div>
+          </div>
+
+          {segs.map((s,i)=>
+            <div key={i} style={{marginBottom:14,background:'var(--paper)',border:'1px solid var(--line)',borderRadius:6,overflow:'hidden'}}>
+              <div style={{padding:'8px 14px',background:'var(--bg-warm)',display:'flex',alignItems:'center',gap:10,borderBottom:'1px solid var(--line)'}}>
+                <span style={{width:8,height:8,borderRadius:99,background:['#d6532b','#a87b2d','#3f6b4f','#3d5a7a','#7a3d5a'][i]}}/>
+                <span className="mono" style={{fontSize:10,fontWeight:700,letterSpacing:'.06em'}}>{s.r.toUpperCase()}</span>
+                <span className="mono" style={{fontSize:10,color:'var(--ink-3)'}}>{s.t}</span>
+                <span style={{fontSize:11,fontWeight:600}}>{s.cn}</span>
+                <div style={{flex:1}}/>
+                {s.alt && <span className="mono" style={{fontSize:9,padding:'2px 6px',background:'var(--paper)',borderRadius:2,color:'var(--accent)',fontWeight:600}}>+{s.alt.length} A/B</span>}
+                <button className="mono" style={{fontSize:10,color:'var(--ink-3)'}}>↻ 改写</button>
+                <button className="mono" style={{fontSize:10,color:'var(--ink-3)'}}>+ 候选</button>
+              </div>
+              <div style={{padding:'14px 18px'}}>
+                <div className="serif" style={{fontSize:17,lineHeight:1.65,color:'var(--ink)'}}>{s.main}</div>
+                {s.alt && <div style={{marginTop:10,paddingTop:10,borderTop:'1px dashed var(--line)',display:'flex',flexDirection:'column',gap:4}}>
+                  {s.alt.map((a,j)=>
+                    <div key={j} style={{display:'flex',alignItems:'baseline',gap:8,padding:'4px 0'}}>
+                      <span className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.06em'}}>ALT-{j+1}</span>
+                      <span className="serif" style={{fontSize:14,fontStyle:'italic',color:'var(--ink-3)',flex:1}}>"{a}"</span>
+                      <button className="mono" style={{fontSize:9,color:'var(--accent)'}}>采用 →</button>
+                    </div>
+                  )}
+                </div>}
+                <div style={{marginTop:10,padding:'7px 10px',background:'var(--bg)',borderRadius:4,display:'flex',alignItems:'center',gap:8,flexWrap:'wrap'}}>
+                  <span className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.08em'}}>画面</span>
+                  <span style={{fontSize:11,color:'var(--ink-2)',flex:1}}>{s.hint}</span>
+                  <button className="mono" style={{fontSize:9,color:'var(--accent)',fontWeight:600}}>找素材 →</button>
+                </div>
+                <div style={{marginTop:6,display:'flex',gap:5,flexWrap:'wrap'}}>
+                  {s.ref.map(r=>
+                    <span key={r.k} className="mono" style={{fontSize:9,padding:'2px 6px',background:'var(--bg-warm)',borderRadius:2,color:'var(--ink-3)',display:'inline-flex',alignItems:'center',gap:3}}>
+                      <span style={{color:'var(--accent)'}}>@</span>{r.k}{r.hl}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  </AppShell>;
+}
+
+/* =============================================================
+   FRAME 8 · D4 素材库 — Moxt-style file system
+   ============================================================= */
+function FrameMaterial(){
+  const thread=[
+    {who:'璐璐',t:'09:18',text:'按这版脚本帮我找素材',intent:'C3.1 / I4.1'},
+    {who:'Agent',t:'09:18',text:'parse → recall → detect_gaps',intent:'I4.1',tools:['parse_script','recall_materials','detect_gaps','check_material_compliance']},
+    {who:'Agent',t:'09:21',text:'5 段已覆盖，1 个硬缺口（15-20s 亲子互动）。建议补采或选近似替代。'},
+  ];
+  const cells=Array.from({length:24},(_,i)=>({
+    id:'clip_'+(2391+i),
+    dur:(2.4+i*0.7%5).toFixed(1),
+    score:[8.7,8.2,7.9,7.4,6.8,8.1,7.2,9.1][i%8],
+    tags:[['车站','日落'],['车厢','内部'],['POV','窗外'],['美食','披萨'],['亲子','互动'],['月光','雪山']][i%6],
+    matched:i<14,
+    used:[3,7,1,12,5,2,8,1][i%8],
+  }));
+  return <AppShell active="material" domain={DOMAINS[3]} title="素材库" sub="Moxt 文件系统 · 14,328 clips · 已索引 99.2%" thread={thread}
+    actions={<><button className="btn">⊕ 入库 I4.5</button><button className="btn">合规审 I4.5</button><button className="btn btn-primary">填补缺口 →</button></>}>
+    <div style={{height:'100%',display:'flex'}}>
+      {/* file tree */}
+      <div className="scrollbar" style={{width:240,borderRight:'1px solid var(--line)',background:'var(--paper)',padding:'14px 0',overflow:'auto'}}>
+        <div style={{padding:'0 14px 8px',display:'flex',alignItems:'center',gap:6}}>
+          <span className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.16em'}}>FILE SYSTEM</span>
+          <div style={{flex:1}}/>
+          <span style={{fontSize:11,color:'var(--ink-3)'}}>+</span>
+        </div>
+        <FileTree nodes={FILE_TREE} depth={0}/>
+      </div>
+
+      {/* center grid */}
+      <div className="scrollbar" style={{flex:1,overflow:'auto',padding:'16px 20px',background:'var(--bg)'}}>
+        {/* breadcrumb */}
+        <div style={{display:'flex',alignItems:'center',gap:6,marginBottom:14,fontSize:12}}>
+          <span className="mono" style={{color:'var(--ink-4)'}}>素材库 /</span>
+          <span className="mono" style={{color:'var(--ink-3)'}}>raw/</span>
+          <span className="mono" style={{color:'var(--ink-3)'}}>/</span>
+          <span className="mono" style={{color:'var(--ink-3)'}}>clips/</span>
+          <span className="mono" style={{color:'var(--ink-3)'}}>/</span>
+          <span className="mono" style={{color:'var(--ink)',fontWeight:600}}>意铁/</span>
+          <div style={{flex:1}}/>
+          <div style={{display:'flex',gap:4}}>
+            {['全部','已用','未用','待复核'].map((t,i)=>
+              <span key={t} className="mono" style={{fontSize:10,padding:'3px 7px',background:i===0?'var(--ink)':'var(--bg-warm)',color:i===0?'#fff':'var(--ink-3)',borderRadius:3}}>{t}</span>
+            )}
+          </div>
+        </div>
+
+        {/* coverage strip — for active script */}
+        <div style={{padding:'12px 14px',background:'var(--paper)',border:'1px solid var(--line)',borderRadius:6,marginBottom:14}}>
+          <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:10}}>
+            <Pill tone="accent">脚本召回</Pill>
+            <span className="mono" style={{fontSize:10,color:'var(--ink-3)'}}>sc_45s_pov_v3 · 5 段 · 6 场景</span>
+            <div style={{flex:1}}/>
+            <span style={{fontSize:11,color:'var(--ink-2)'}}>覆盖 <span className="mono" style={{color:'var(--green)',fontWeight:700}}>5/6</span></span>
+          </div>
+          <div style={{display:'grid',gridTemplateColumns:'repeat(6,1fr)',gap:5}}>
+            {[
+              {t:'0-3s',c:5,s:'good'},
+              {t:'3-15s',c:4,s:'good'},
+              {t:'15-20s',c:0,s:'gap'},
+              {t:'20-32s',c:6,s:'good'},
+              {t:'32-42s',c:3,s:'soft'},
+              {t:'42-45s',c:2,s:'good'},
+            ].map((seg,i)=>
+              <div key={i} style={{padding:'8px 10px',background:seg.s==='gap'?'#fde9e0':seg.s==='soft'?'#fdf3e0':'var(--bg)',border:'1px solid var(--line)',borderTop:`2px solid ${seg.s==='gap'?'var(--accent)':seg.s==='soft'?'var(--gold)':'var(--green)'}`,borderRadius:4}}>
+                <div className="mono" style={{fontSize:10,color:'var(--ink-3)'}}>{seg.t}</div>
+                <div style={{fontSize:11,fontWeight:700,marginTop:2}}>{seg.c} 候选</div>
+                <div className="mono" style={{fontSize:9,color:seg.s==='gap'?'var(--accent)':seg.s==='soft'?'var(--gold)':'var(--green)',marginTop:2,letterSpacing:'.06em',fontWeight:600}}>{seg.s==='gap'?'硬缺口':seg.s==='soft'?'软缺口':'已覆盖'}</div>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* clip grid */}
+        <div style={{display:'grid',gridTemplateColumns:'repeat(6,1fr)',gap:8}}>
+          {cells.map((c,i)=>
+            <div key={c.id} style={{background:'var(--paper)',border:'1px solid var(--line)',borderRadius:5,overflow:'hidden',position:'relative',cursor:'pointer'}}>
+              <div style={{aspectRatio:'1',background:`linear-gradient(${i*30}deg, ${DOMAINS[i%6].color}33, ${DOMAINS[(i+3)%6].color}55)`,position:'relative'}}>
+                {c.matched && <div className="mono" style={{position:'absolute',top:5,left:5,fontSize:8,padding:'1px 4px',background:'rgba(214,83,43,.85)',color:'#fff',borderRadius:2,letterSpacing:'.06em',fontWeight:700}}>MATCH {c.score}</div>}
+                <div className="mono" style={{position:'absolute',bottom:5,right:5,fontSize:9,color:'#fff',background:'rgba(0,0,0,.55)',padding:'1px 4px',borderRadius:2}}>{c.dur}s</div>
+                {c.used>5 && <div style={{position:'absolute',top:5,right:5,width:14,height:14,borderRadius:99,background:'var(--accent)',color:'#fff',fontSize:8,fontWeight:700,display:'flex',alignItems:'center',justifyContent:'center',fontFamily:'JetBrains Mono'}}>{c.used}</div>}
+              </div>
+              <div style={{padding:'6px 8px'}}>
+                <div className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.04em'}}>{c.id}</div>
+                <div style={{display:'flex',gap:3,marginTop:2,flexWrap:'wrap'}}>
+                  {c.tags.map(t=><span key={t} className="mono" style={{fontSize:8,padding:'1px 4px',background:'var(--bg-warm)',borderRadius:2,color:'var(--ink-3)'}}>{t}</span>)}
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  </AppShell>;
+}
+function FileTree({nodes,depth}){
+  const [open,setOpen]=useState({wiki:true,'wiki/hooks':true});
+  return <div style={{display:'flex',flexDirection:'column'}}>
+    {nodes.map((n,i)=>{
+      const key=n.name.replace('/','');
+      const isOpen=open[key]===undefined?(depth===0&&n.hi):open[key];
+      return <div key={i}>
+        <div onClick={()=>setOpen(s=>({...s,[key]:!isOpen}))} style={{display:'flex',alignItems:'center',gap:5,padding:'3px 14px 3px '+(14+depth*12)+'px',cursor:'pointer',background:n.hi?'var(--bg-warm)':'transparent'}}>
+          {n.kind==='dir' ? <span className="mono" style={{fontSize:9,color:'var(--ink-4)',width:8}}>{isOpen?'▾':'▸'}</span>
+            : <span style={{width:8}}/>}
+          <span className="mono" style={{fontSize:11,color:n.kind==='dir'?(n.hi?'var(--accent)':'var(--ink-2)'):'var(--ink-3)',fontWeight:n.kind==='dir'?600:400,flex:1}}>{n.name}{n.score && <Score s={n.score}/>}</span>
+          {n.refs && <span className="mono" style={{fontSize:9,color:'var(--ink-4)'}}>{n.refs}↑</span>}
+          {n.n && <span className="mono" style={{fontSize:9,color:'var(--ink-4)'}}>{n.n}</span>}
+          {n.hot && <span style={{width:5,height:5,borderRadius:99,background:'var(--accent)'}}/>}
+          {n.live && <span style={{width:5,height:5,borderRadius:99,background:'var(--green)',animation:'pulse 2s infinite'}}/>}
+          {n.pin && <span className="mono" style={{fontSize:9,color:'var(--gold)'}}>★</span>}
+          {n.skill && <span className="mono" style={{fontSize:8,color:'var(--green)',padding:'0 3px',border:'1px solid var(--green)',borderRadius:2}}>SK</span>}
+        </div>
+        {n.kind==='dir' && isOpen && n.children && <FileTree nodes={n.children} depth={depth+1}/>}
+      </div>;
+    })}
+  </div>;
+}
+
+/* =============================================================
+   FRAME 9 · D5 剪辑工程
+   ============================================================= */
+function FrameEdit(){
+  const thread=[
+    {who:'璐璐',t:'09:24',text:'就用现有素材，缺口段先用近似镜头顶上'},
+    {who:'Agent',t:'09:24',text:'好，触发 D5',intent:'C5.1 edit_then_publish · step1',tools:['create_project','smart_cut','gen_subtitle','suggest_bgm']},
+    {who:'Agent',t:'09:32',text:'粗剪完成 38s · 字幕已贴 · BGM 3 候选 · 23-25s 口播略偏，建议在 Max 微调'},
+  ];
+  const tracks=[
+    {n:'V1 视频',clips:[{s:0,d:3,t:'clip_2391',c:'#d6532b'},{s:3,d:12,t:'clip_2403',c:'#a87b2d'},{s:15,d:5,t:'clip_2418*',c:'#d6532b',alt:true},{s:20,d:12,t:'clip_2407',c:'#3f6b4f'},{s:32,d:10,t:'clip_2412',c:'#3d5a7a'},{s:42,d:3,t:'clip_2411',c:'#7a3d5a'}]},
+    {n:'A1 口播',clips:[{s:0,d:45,t:'voiceover.wav',c:'#1a1815'}]},
+    {n:'A2 BGM',clips:[{s:0,d:45,t:'bgm_low_pulse.mp3',c:'#9a9286',ghost:true}]},
+    {n:'TX 字幕',clips:Array.from({length:14},(_,i)=>({s:i*3.2,d:2.8,t:'',c:'#3a342c',sub:true}))},
+  ];
+  return <AppShell active="edit" domain={DOMAINS[4]} title="剪辑工程 · max_proj_a8c12f" sub="9:16 · 30fps · 38.4s · v1 自动粗剪" thread={thread}
+    actions={<><button className="btn">9:16</button><button className="btn">+ 1:1 / 16:9</button><button className="btn btn-primary">→ 审核 D6</button></>}>
+    <div style={{height:'100%',display:'grid',gridTemplateColumns:'1fr 280px'}}>
+      <div style={{display:'flex',flexDirection:'column',background:'#1a1815'}}>
+        {/* preview */}
+        <div style={{flex:1,display:'flex',alignItems:'center',justifyContent:'center',padding:24,position:'relative'}}>
+          <div style={{width:280,aspectRatio:'9/16',background:'linear-gradient(160deg,#3d5a7a55,#1a1815)',borderRadius:8,position:'relative',overflow:'hidden',boxShadow:'0 30px 60px -20px rgba(0,0,0,.5)'}}>
+            <div style={{position:'absolute',inset:0,display:'flex',alignItems:'flex-end',padding:'0 16px 60px'}}>
+              <div className="serif" style={{fontSize:24,fontWeight:700,color:'#fff',textShadow:'0 2px 8px rgba(0,0,0,.6)',lineHeight:1.25}}>凌晨 3 点会经过<br/>阿尔卑斯山段</div>
+            </div>
+            <div style={{position:'absolute',top:14,left:14,fontFamily:'JetBrains Mono',fontSize:10,color:'rgba(255,255,255,.7)',letterSpacing:'.08em'}}>● REC · 0:18 / 0:38</div>
+            <div style={{position:'absolute',bottom:14,left:'50%',transform:'translateX(-50%)',width:160,height:3,background:'rgba(255,255,255,.2)',borderRadius:99}}>
+              <div style={{width:'47%',height:'100%',background:'var(--accent)',borderRadius:99}}/>
+            </div>
+          </div>
+        </div>
+        {/* timeline */}
+        <div style={{height:280,background:'#222019',borderTop:'1px solid #3a342c',padding:'12px 16px',display:'flex',flexDirection:'column'}}>
+          <div style={{display:'flex',alignItems:'center',gap:14,marginBottom:8,color:'#9a9286',fontSize:10,fontFamily:'JetBrains Mono',letterSpacing:'.06em'}}>
+            <span style={{color:'#fff'}}>▸</span>
+            <span>00:18 / 00:38.4</span>
+            <div style={{flex:1}}/>
+            <span>SCALE 1:1.4</span>
+            <span style={{color:'var(--accent)'}}>● smart_cut · OK</span>
+          </div>
+          {/* time ruler */}
+          <div style={{position:'relative',height:14,marginBottom:6,fontFamily:'JetBrains Mono'}}>
+            {[0,5,10,15,20,25,30,35,40,45].map(s=>
+              <div key={s} style={{position:'absolute',left:`${(s/45)*100}%`,top:0,bottom:0,borderLeft:'1px solid #3a342c',paddingLeft:3,fontSize:9,color:'#6b6358'}}>{s}</div>
+            )}
+            <div style={{position:'absolute',left:'40%',top:-2,bottom:-220,width:1,background:'var(--accent)',zIndex:2}}><span style={{position:'absolute',top:-4,left:-4,width:9,height:9,background:'var(--accent)',transform:'rotate(45deg)'}}/></div>
+          </div>
+          {/* tracks */}
+          <div style={{flex:1,display:'flex',flexDirection:'column',gap:4}}>
+            {tracks.map(tr=>
+              <div key={tr.n} style={{display:'flex',alignItems:'center',gap:8}}>
+                <div className="mono" style={{width:54,fontSize:10,color:'#9a9286',letterSpacing:'.06em'}}>{tr.n}</div>
+                <div style={{flex:1,height:tr.n==='TX 字幕'?16:34,position:'relative',background:'#1a1815',borderRadius:3}}>
+                  {tr.clips.map((c,i)=>
+                    <div key={i} style={{position:'absolute',left:`${(c.s/45)*100}%`,width:`${(c.d/45)*100}%`,top:1,bottom:1,background:c.ghost?`${c.c}66`:c.c,borderRadius:2,padding:'3px 6px',display:'flex',alignItems:'center',overflow:'hidden',border:c.alt?'1.5px dashed #fff':'none'}}>
+                      {!c.sub && <span className="mono" style={{fontSize:9,color:'#fff',whiteSpace:'nowrap',opacity:.85}}>{c.t}{c.alt && ' (替代)'}</span>}
+                      {c.sub && <span style={{fontSize:9,color:'#fff',opacity:.7}}>···</span>}
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      </div>
+
+      {/* right rail — properties + agent suggestions */}
+      <div style={{borderLeft:'1px solid var(--line)',background:'var(--paper)',display:'flex',flexDirection:'column'}}>
+        <div style={{padding:'14px 16px',borderBottom:'1px solid var(--line)'}}>
+          <div className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.16em'}}>当前选中</div>
+          <div style={{fontSize:13,fontWeight:600,marginTop:4}}>15-20s · 替代镜头</div>
+          <div style={{fontSize:11,color:'var(--ink-3)',marginTop:2}}>clip_2418 (近似 · 用作替代)</div>
+        </div>
+        <div className="scrollbar" style={{flex:1,overflow:'auto',padding:'14px 16px'}}>
+          <div className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.16em',marginBottom:8}}>Agent 建议</div>
+          <div style={{display:'flex',flexDirection:'column',gap:6}}>
+            {[
+              {l:'P1',t:'15-20s 是「亲子互动」段，但素材是窗外空镜',h:'去补采或采用情绪 B-roll'},
+              {l:'P2',t:'23-25s 口播与字幕偏差 0.3s',h:'手动微调或重生成字幕'},
+              {l:'P2',t:'BGM 候选 3 个，建议 low-pulse',h:'听 3 个候选'},
+              {l:'P3',t:'封面候选已抽 10 帧',h:'去 D6 选封面'},
+            ].map((s,i)=>
+              <div key={i} style={{padding:'8px 10px',background:'var(--bg)',borderRadius:5,borderLeft:`2px solid ${s.l==='P1'?'var(--accent)':'var(--line-2)'}`}}>
+                <div style={{display:'flex',gap:6,alignItems:'baseline'}}>
+                  <span className="mono" style={{fontSize:9,color:s.l==='P1'?'var(--accent)':'var(--ink-4)',fontWeight:700,letterSpacing:'.06em'}}>{s.l}</span>
+                  <div style={{fontSize:11,fontWeight:600,flex:1,lineHeight:1.4}}>{s.t}</div>
+                </div>
+                <div style={{fontSize:10,color:'var(--ink-3)',marginTop:3,paddingLeft:18}}>{s.h}</div>
+              </div>
+            )}
+          </div>
+
+          <div className="mono" style={{fontSize:9,color:'var(--ink-4)',letterSpacing:'.16em',margin:'18px 0 8px'}}>BGM 候选 (I5.3)</div>
+          {['low_pulse · 低脉冲 · 紧凑','soft_dawn · 柔光晨曦','rail_clatter · 轨道节拍'].map((b,i)=>
+            <div key={b} style={{display:'flex',alignItems:'center',gap:8,padding:'6px 8px',background:i===0?'var(--bg-warm)':'transparent',borderRadius:4,marginBottom:2}}>
+              <span style={{width:14,height:14,borderRadius:99,background:'var(--ink)',color:'#fff',fontSize:8,display:'flex',alignItems:'center',justifyContent:'center'}}>▸</span>
+              <span style={{fontSize:11,flex:1}}>{b}</span>
+              <span className="mono" style={{fontSize:9,color:'var(--ink-4)'}}>{i===0?'42s':i===1?'48s':'45s'}</span>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  </AppShell>;
+}
+
+/* =============================================================
+   FRAME 10 · D6 审核发布
+   ============================================================= */
+function FramePublish(){
+  const thread=[
+    {who:'璐璐',t:'09:38',text:'三平台都发，今晚黄金时段'},
+    {who:'Agent',t:'09:38',text:'先 audit_content',intent:'C5.1 step2',tools:['audit_content','adapt_caption','schedule_publish']},
+    {who:'Agent',t:'09:39',text:'合规 ✓ · 文案 3 版生成 · 建议 19:00 抖音、19:10 XHS、19:20 TK · 错开 10min'},
+  ];
+  const audit=[
+    {ch:'text',l:'pass',t:'文字 · banned words / 夸大表述',d:'5/5 通过'},
+    {ch:'visual',l:'warn',t:'画面 · 23.5s 出现路人侧脸',d:'建议遮挡或裁掉 0.4s'},
+    {ch:'visual',l:'pass',t:'画面 · 品牌 logo / 敏感符号',d:'未检出'},
+    {ch:'audio',l:'pass',t:'音频 · BGM 版权',d:'low_pulse · 已授权 · CC0'},
+    {ch:'platform',l:'pass',t:'抖音 · 引导外链',d:'CTA 不含外链'},
+    {ch:'platform',l:'info',t:'XHS · hashtag 数量',d:'当前 6 个 · 上限 10'},
+  ];
+  const captions=[
+    {p:'抖音',c:'#000',acc:'@意铁日记官方',cap:'5 欧睡阿尔卑斯山，飞机都不想坐了 ✈️\n意大利夜班卧铺 ICN，米兰开到那不勒斯 9 小时，最便宜 5 欧。',tags:['#意铁','#夜火车','#穷游','#带娃','#欧洲'],len:74,t:'19:00'},
+    {p:'XHS',c:'#ff2741',acc:'@小欧家庭旅行',cap:'【欧铁·意大利】凌晨 3 点的阿尔卑斯卧铺攻略 🚆\n带娃坐过最香的火车，5 欧/晚就能从米兰睡到那不勒斯，月光照雪山的画面孩子真的没说话…',tags:['欧洲旅行','意大利火车','带娃出行','穷游攻略','深度游','卧铺'],len:128,t:'19:10'},
+    {p:'TikTok',c:'#000',acc:'@eurail_family',cap:'5 EUR for a night across the Alps. Italian night train ICN, Milan→Naples, 9h.',tags:['#EuRailTrip','#NightTrain','#FamilyTravel','#Italy','#TravelHack'],len:84,t:'19:20'},
+  ];
+  return <AppShell active="publish" domain={DOMAINS[5]} title="审核发布" sub="C5.1 step3-5 · max_proj_a8c12f → 3 平台" thread={thread}
+    actions={<><button className="btn">撤回 (30min)</button><button className="btn btn-primary">✓ 确认排程</button></>}>
+    <div className="scrollbar" style={{height:'100%',overflow:'auto',padding:'18px 24px'}}>
+      <div style={{display:'grid',gridTemplateColumns:'1.1fr 1fr',gap:14,marginBottom:14}}>
+        {/* audit panel */}
+        <div style={{background:'var(--paper)',border:'1px solid var(--line)',borderRadius:6,padding:16}}>
+          <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:12}}>
+            <Pill tone="ink">合规审查 I6.1</Pill>
+            <span className="mono" style={{fontSize:10,color:'var(--ink-4)',letterSpacing:'.06em'}}>audit_content · 6 项 · 1 警告</span>
+            <div style={{flex:1}}/>
+            <Pill tone="accent">通过</Pill>
+          </div>
+          <div style={{display:'flex',flexDirection:'column',gap:5}}>
+            {audit.map((a,i)=>{
+              const c=a.l==='pass'?'var(--green)':a.l==='warn'?'var(--gold)':a.l==='fatal'?'var(--accent)':'var(--ink-4)';
+              return <div key={i} style={{display:'flex',alignItems:'flex-start',gap:10,padding:'7px 10px',background:'var(--bg)',borderRadius:4,borderLeft:`2px solid ${c}`}}>
+                <span className="mono" style={{fontSize:9,color:c,letterSpacing:'.08em',fontWeight:700,width:30}}>{a.l.toUpperCase()}</span>
+                <div style={{flex:1}}>
+                  <div style={{fontSize:11,fontWeight:600}}>{a.t}</div>
+                  <div style={{fontSize:10,color:'var(--ink-3)',marginTop:2}}>{a.d}</div>
+                </div>
+                {a.l==='warn' && <button className="mono" style={{fontSize:9,color:'var(--accent)',fontWeight:600}}>修正 →</button>}
+              </div>;
+            })}
+          </div>
+        </div>
+
+        {/* schedule panel */}
+        <div style={{background:'var(--paper)',border:'1px solid var(--line)',borderRadius:6,padding:16}}>
+          <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:12}}>
+            <Pill tone="ink">发布计划 I6.4</Pill>
+            <span className="mono" style={{fontSize:10,color:'var(--ink-4)',letterSpacing:'.06em'}}>错开 10min · 黄金时段</span>
+          </div>
+          <div style={{display:'flex',flexDirection:'column',gap:6}}>
+            {captions.map((c,i)=>
+              <div key={i} style={{display:'flex',alignItems:'center',gap:10,padding:'8px 10px',background:'var(--bg)',borderRadius:4}}>
+                <div className="mono" style={{width:48,fontSize:13,fontWeight:700,letterSpacing:'-.02em'}}>{c.t}</div>
+                <span style={{width:8,height:8,borderRadius:99,background:c.c}}/>
+                <div style={{flex:1}}>
+                  <div style={{fontSize:11.5,fontWeight:600}}>{c.p} · {c.acc}</div>
+                  <div className="mono" style={{fontSize:9,color:'var(--ink-4)'}}>{c.tags.length} 标签 · {c.len} 字</div>
+                </div>
+                <span className="mono" style={{fontSize:9,padding:'3px 6px',background:'var(--paper)',color:'var(--green)',border:'1px solid var(--line)',borderRadius:2,letterSpacing:'.06em'}}>SCHEDULED</span>
+              </div>
+            )}
+          </div>
+          <div style={{marginTop:10,paddingTop:10,borderTop:'1px dashed var(--line)',fontSize:11,color:'var(--ink-3)'}}>撤回窗口：发布前 30 分钟内 · <span className="mono" style={{color:'var(--ink)'}}>cancel_url 已生成</span></div>
+        </div>
+      </div>
+
+      {/* captions row — platform-by-platform */}
+      <div className="mono" style={{fontSize:10,color:'var(--ink-4)',letterSpacing:'.18em',marginBottom:8}}>三平台差异化文案 · I6.3</div>
+      <div style={{display:'grid',gridTemplateColumns:'repeat(3,1fr)',gap:10}}>
+        {captions.map((c,i)=>
+          <div key={i} style={{background:'var(--paper)',border:'1px solid var(--line)',borderRadius:6,overflow:'hidden'}}>
+            <div style={{padding:'10px 14px',background:'var(--bg-warm)',display:'flex',alignItems:'center',gap:8,borderBottom:'1px solid var(--line)'}}>
+              <span style={{width:8,height:8,borderRadius:99,background:c.c}}/>
+              <span style={{fontSize:12,fontWeight:700}}>{c.p}</span>
+              <span className="mono" style={{fontSize:10,color:'var(--ink-3)'}}>{c.acc}</span>
+              <div style={{flex:1}}/>
+              <span className="mono" style={{fontSize:10,color:'var(--ink-4)'}}>{c.t}</span>
+            </div>
+            <div style={{padding:'12px 14px'}}>
+              <div className="serif" style={{fontSize:13,lineHeight:1.6,color:'var(--ink)',whiteSpace:'pre-line'}}>{c.cap}</div>
+              <div style={{display:'flex',flexWrap:'wrap',gap:4,marginTop:10,paddingTop:10,borderTop:'1px dashed var(--line)'}}>
+                {c.tags.map(t=><span key={t} className="mono" style={{fontSize:10,padding:'2px 6px',background:'var(--bg)',color:'var(--ink-3)',borderRadius:2}}>{t}</span>)}
+              </div>
+              <div style={{marginTop:10,display:'flex',justifyContent:'space-between',fontSize:10,color:'var(--ink-4)'}}>
+                <span className="mono">{c.len} / {i===1?500:300} 字</span>
+                <button className="mono" style={{color:'var(--accent)',fontWeight:600}}>↻ 重写</button>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  </AppShell>;
+}
+
+/* =============================================================
+   FRAME 11 · Asset Graph — relationship view
+   ============================================================= */
+function FrameAssetGraph(){
+  const nodes=[
+    {id:'hk_023',k:'hook',l:'5 欧一晚睡在阿尔卑斯',x:340,y:140,r:48,refs:42,score:'A'},
+    {id:'cf_it_03',k:'fact',l:'ICN 夜班卧铺',x:140,y:300,r:38,refs:36},
+    {id:'bn_fp',k:'benefit',l:'家庭票 50%',x:340,y:430,r:32,refs:24},
+    {id:'sc_45s',k:'script',l:'45s POV 模板',x:560,y:280,r:48,refs:52,score:'S'},
+    {id:'sc_v1',k:'script-out',l:'凌晨 3 点的阿尔卑斯卧铺',x:780,y:160,r:36},
+    {id:'sc_v2',k:'script-out',l:'5 欧带娃看雪山',x:780,y:300,r:30},
+    {id:'sc_v3',k:'script-out',l:'(英铁迁移版本) 苏格兰夜火车',x:780,y:440,r:28},
+    {id:'pst_a',k:'post',l:'抖音 31k',x:1020,y:160,r:24,extra:'+1.8x'},
+    {id:'pst_b',k:'post',l:'XHS 12k',x:1020,y:240,r:20},
+    {id:'pst_c',k:'post',l:'TK 88k',x:1020,y:320,r:30,extra:'爆 3.1x'},
+    {id:'pst_d',k:'post',l:'UK 9k',x:1020,y:440,r:18},
+  ];
+  const edges=[
+    ['hk_023','sc_45s'],['cf_it_03','sc_45s'],['bn_fp','sc_45s'],
+    ['sc_45s','sc_v1'],['sc_45s','sc_v2'],['sc_45s','sc_v3'],
+    ['sc_v1','pst_a'],['sc_v1','pst_b'],['sc_v1','pst_c'],['sc_v3','pst_d'],
+  ];
+  const colorOf={hook:'#d6532b',fact:'#a87b2d',benefit:'#3f6b4f',script:'#3d5a7a','script-out':'#7a3d5a',post:'#1a1815'};
+  return <AppShell active="material" title="资产关系图谱" sub="hk_023 · 5 欧一晚睡在阿尔卑斯 · 引用追溯"
+    thread={[{who:'璐璐',t:'now',text:'这条钩子被引用了多少次?'},{who:'Agent',t:'now',text:'42 次 · 衍生 3 条脚本 · 4 次发布 · 总播放 140k+'}]}>
+    <div style={{height:'100%',display:'flex',flexDirection:'column',background:'var(--paper)'}}>
+      <div style={{padding:'12px 20px',borderBottom:'1px solid var(--line)',display:'flex',gap:14,alignItems:'center'}}>
+        <Pill tone="accent">引用图谱</Pill>
+        {[['钩子','#d6532b'],['利他知识','#a87b2d'],['利益点','#3f6b4f'],['脚本模板','#3d5a7a'],['脚本产出','#7a3d5a'],['发布','#1a1815']].map(([n,c])=>
+          <span key={n} style={{display:'inline-flex',alignItems:'center',gap:5,fontSize:11,color:'var(--ink-3)'}}><span style={{width:8,height:8,borderRadius:99,background:c}}/>{n}</span>
+        )}
+        <div style={{flex:1}}/>
+        <span className="mono" style={{fontSize:10,color:'var(--ink-4)'}}>4 跳深度 · 11 节点 · 10 边</span>
+      </div>
+      <div className="gridlines" style={{flex:1,position:'relative',background:'var(--bg)'}}>
+        <svg width="100%" height="100%" viewBox="0 0 1100 600" style={{position:'absolute',inset:0}}>
+          <defs>
+            <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto">
+              <path d="M0,0 L10,5 L0,10 Z" fill="#9a9286"/>
+            </marker>
+          </defs>
+          {edges.map(([a,b],i)=>{
+            const na=nodes.find(n=>n.id===a),nb=nodes.find(n=>n.id===b);
+            return <path key={i} d={`M ${na.x} ${na.y} C ${na.x+90} ${na.y}, ${nb.x-90} ${nb.y}, ${nb.x-8} ${nb.y}`} fill="none" stroke="#c8bfb0" strokeWidth="1.4" markerEnd="url(#arr)"/>;
+          })}
+          {nodes.map(n=>
+            <g key={n.id}>
+              <circle cx={n.x} cy={n.y} r={n.r} fill="#fbfaf6" stroke={colorOf[n.k]} strokeWidth="1.5"/>
+              <circle cx={n.x} cy={n.y} r={n.r-3} fill={colorOf[n.k]} fillOpacity=".08"/>
+              <text x={n.x} y={n.y-5} textAnchor="middle" fontSize="11" fontWeight="700" fill="#1a1815" fontFamily="JetBrains Mono">{n.id}</text>
+              <text x={n.x} y={n.y+10} textAnchor="middle" fontSize="9" fill="#3a342c">{n.l.length>14?n.l.slice(0,12)+'…':n.l}</text>
+              {n.refs && <text x={n.x} y={n.y+n.r+12} textAnchor="middle" fontSize="9" fontFamily="JetBrains Mono" fill="#d6532b" fontWeight="700">↑{n.refs}</text>}
+              {n.extra && <text x={n.x} y={n.y+n.r+12} textAnchor="middle" fontSize="9" fontFamily="JetBrains Mono" fill="#3f6b4f" fontWeight="700">{n.extra}</text>}
+            </g>
+          )}
+          {/* annotations */}
+          <text x="340" y="80" fontSize="11" fontFamily="JetBrains Mono" fill="#9a9286" letterSpacing="2">L1 · 资产层 (wiki/)</text>
+          <text x="560" y="80" fontSize="11" fontFamily="JetBrains Mono" fill="#9a9286" letterSpacing="2">L2 · 模板</text>
+          <text x="780" y="80" fontSize="11" fontFamily="JetBrains Mono" fill="#9a9286" letterSpacing="2">L3 · 脚本产出</text>
+          <text x="1020" y="80" fontSize="11" fontFamily="JetBrains Mono" fill="#9a9286" letterSpacing="2">L4 · 发布</text>
+        </svg>
+        {/* node-detail card */}
+        <div style={{position:'absolute',top:18,right:18,width:280,background:'var(--paper)',border:'1px solid var(--line)',borderRadius:6,padding:14,boxShadow:'0 8px 20px -10px rgba(0,0,0,.1)'}}>
+          <div style={{display:'flex',alignItems:'center',gap:8,marginBottom:8}}>
+            <span style={{width:10,height:10,borderRadius:99,background:colorOf.hook}}/>
+            <span className="mono" style={{fontSize:10,color:'var(--ink-3)'}}>hook</span>
+            <Score s="A"/>
+            <div style={{flex:1}}/>
+            <span className="mono" style={{fontSize:10,color:'var(--accent)',fontWeight:700}}>↑42</span>
+          </div>
+          <div className="serif" style={{fontSize:16,fontWeight:600,letterSpacing:'-.01em',marginBottom:6}}>hk_023</div>
+          <div style={{fontSize:12,color:'var(--ink-2)',fontStyle:'italic',fontFamily:'Newsreader',lineHeight:1.5,marginBottom:10,padding:'8px 10px',background:'var(--bg)',borderLeft:'2px solid var(--accent)',borderRadius:3}}>"5 欧一晚睡在阿尔卑斯山上"</div>
+          <div style={{display:'grid',gridTemplateColumns:'1fr 1fr',gap:6,fontSize:10,marginBottom:10}}>
+            <div><span style={{color:'var(--ink-4)'}}>路径 </span><span className="mono">wiki/hooks/it_family.md</span></div>
+            <div><span style={{color:'var(--ink-4)'}}>类型 </span>数据 + 反差</div>
+            <div><span style={{color:'var(--ink-4)'}}>来源 </span>tk_7234</div>
+            <div><span style={{color:'var(--ink-4)'}}>验证分 </span><span className="mono">8.7</span></div>
+          </div>
+          <div style={{paddingTop:8,borderTop:'1px dashed var(--line)',fontSize:11}}>
+            <div style={{color:'var(--ink-3)'}}>3 条脚本采用 · 4 次发布 · 总播放 140.8k</div>
+            <div className="mono" style={{fontSize:9,color:'var(--green)',marginTop:3,letterSpacing:'.06em'}}>● 高 ROI · 推荐继续衍生</div>
+          </div>
+          <div style={{display:'flex',gap:5,marginTop:10}}>
+            <button className="btn btn-primary" style={{flex:1,fontSize:10,padding:'5px'}}>新建脚本</button>
+            <button className="btn" style={{flex:1,fontSize:10,padding:'5px'}}>看引用</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </AppShell>;
+}
+
+/* =============================================================
+   FRAME 12 · Agent 思考流 · transparency log
+   ============================================================= */
+function FrameAgentLog(){
+  const log=[
+    {phase:'1 · perceive',t:'09:08:02.103',col:'#9a9286',c:'user_message',k:'utterance',v:'就用这条选题写脚本'},
+    {phase:'1 · perceive',t:'09:08:02.104',col:'#9a9286',c:'entity_refs',k:'',v:'[{type:topic, id:t_002, display:"凌晨 3 点的阿尔卑斯卧铺"}]'},
+    {phase:'1 · perceive',t:'09:08:02.105',col:'#9a9286',c:'shortcut_action',k:'',v:'draft'},
+    {phase:'2 · reason',t:'09:08:02.218',col:'#3d5a7a',c:'intent_extract',k:'intent_type',v:'compound · template_id=topic_to_draft (C2.1)'},
+    {phase:'2 · reason',t:'09:08:02.220',col:'#3d5a7a',c:'slot_fill',k:'biz_line',v:'it (from entity)'},
+    {phase:'2 · reason',t:'09:08:02.220',col:'#3d5a7a',c:'slot_fill',k:'length',v:'45 (from memory.user_prefs.default_length)'},
+    {phase:'2 · reason',t:'09:08:02.221',col:'#3d5a7a',c:'completeness',k:'',v:'ready · confidence=0.94'},
+    {phase:'3 · act · D2',t:'09:08:02.310',col:'#a87b2d',c:'tool_call',k:'get_topic_context',v:'{topic_id:"t_002"}'},
+    {phase:'3 · act · D2',t:'09:08:02.890',col:'#a87b2d',c:'tool_result',k:'TopicContext',v:'{title:"凌晨 3 点…", angle:"POV+对比", suggested_hook:"5 欧睡在阿尔卑斯", keywords:[...]}'},
+    {phase:'3 · act · D3',t:'09:08:03.012',col:'#3f6b4f',c:'subagent',k:'route_to',v:'D3 script_agent · I3.1 write-script'},
+    {phase:'3 · act · D3',t:'09:08:03.105',col:'#3f6b4f',c:'tool_call',k:'knowledge_search',v:'{query:"夜班卧铺 阿尔卑斯", type:"cold_facts", biz:"it", k:5}'},
+    {phase:'3 · act · D3',t:'09:08:03.402',col:'#3f6b4f',c:'tool_result',k:'',v:'5 hits · top: wiki/cold_facts/it_trains.md#line3 (sim 0.91)'},
+    {phase:'3 · act · D3',t:'09:08:03.412',col:'#3f6b4f',c:'tool_call',k:'get_hooks',v:'{biz:"it", scene:"family", k:5}'},
+    {phase:'3 · act · D3',t:'09:08:03.612',col:'#3f6b4f',c:'tool_result',k:'',v:'5 hooks · top: hk_023 (validated 8.7, used 42)'},
+    {phase:'3 · act · D3',t:'09:08:03.620',col:'#3f6b4f',c:'tool_call',k:'get_similar_scripts',v:'{topic:"夜卧+亲子+POV"}'},
+    {phase:'3 · act · D3',t:'09:08:03.892',col:'#3f6b4f',c:'tool_result',k:'',v:'1 hit · 45s_pov.md (refs 52, score S)'},
+    {phase:'4 · observe',t:'09:08:03.920',col:'#7a3d5a',c:'plan',k:'',v:'use template 45s_pov · hook from hk_023 · facts from #line3 · benefit from it_family_pass.md#price'},
+    {phase:'4 · observe',t:'09:08:04.010',col:'#7a3d5a',c:'llm_generate',k:'temperature',v:'0.7 · max_tokens=1200'},
+    {phase:'4 · observe',t:'09:09:38.210',col:'#7a3d5a',c:'llm_complete',k:'tokens',v:'in 3,840 · out 1,124 · $0.018'},
+    {phase:'5 · audit',t:'09:09:38.310',col:'#d6532b',c:'tool_call',k:'audit_script',v:'{check_level:"strict"}'},
+    {phase:'5 · audit',t:'09:09:39.014',col:'#d6532b',c:'tool_result',k:'pass',v:'true · 0 fatal · 0 warn'},
+    {phase:'6 · emit',t:'09:09:39.220',col:'#1a1815',c:'output',k:'Script bridge',v:'{script_id:"sc_45s_pov_v3", segments:5, est_duration:44.8s}'},
+    {phase:'6 · emit',t:'09:09:39.222',col:'#1a1815',c:'memory_write',k:'',v:'session_s_abc123 += {sc_45s_pov_v3, derived_from:t_002, hooks_used:[hk_023]}'},
+  ];
+  return <AppShell active="home" title="Agent 思考流 · session_s_abc123" sub="C2.1 topic_to_draft · 28 个事件 · 总耗时 1:37"
+    thread={[{who:'璐璐',t:'09:08',text:'就用这条写脚本'},{who:'Agent',t:'09:09',text:'已完成 · 见左侧透明日志'}]}>
+    <div style={{height:'100%',display:'grid',gridTemplateRows:'auto 1fr',background:'var(--bg)'}}>
+      <div style={{padding:'12px 22px',borderBottom:'1px solid var(--line)',background:'var(--paper)',display:'flex',gap:14,alignItems:'center'}}>
+        {['1·perceive','2·reason','3·act','4·observe','5·audit','6·emit'].map((p,i)=>{
+          const c=['#9a9286','#3d5a7a','#a87b2d','#7a3d5a','#d6532b','#1a1815'][i];
+          return <div key={p} style={{display:'flex',alignItems:'center',gap:6}}>
+            <span style={{width:8,height:8,borderRadius:99,background:c}}/>
+            <span className="mono" style={{fontSize:10,color:'var(--ink-2)',letterSpacing:'.06em'}}>{p}</span>
+          </div>;
+        })}
+        <div style={{flex:1}}/>
+        <span className="mono" style={{fontSize:10,color:'var(--ink-4)'}}>tokens 3,840→1,124 · $0.018 · 6 tool calls</span>
+      </div>
+      <div className="scrollbar" style={{overflow:'auto',padding:'14px 22px',fontFamily:'JetBrains Mono'}}>
+        <div style={{maxWidth:1080,margin:'0 auto'}}>
+          {log.map((r,i)=>
+            <div key={i} style={{display:'grid',gridTemplateColumns:'140px 110px 130px 110px 1fr',gap:10,padding:'4px 8px',borderBottom:'1px dashed var(--line)',fontSize:11,alignItems:'baseline'}}>
+              <span style={{color:r.col,fontWeight:600,letterSpacing:'.04em'}}>{r.phase}</span>
+              <span style={{color:'var(--ink-4)'}}>{r.t}</span>
+              <span style={{color:'var(--ink-2)',fontWeight:600}}>{r.c}</span>
+              <span style={{color:'var(--ink-3)'}}>{r.k}</span>
+              <span style={{color:'var(--ink)',whiteSpace:'pre-wrap',wordBreak:'break-word'}}>{r.v}</span>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  </AppShell>;
+}
+
+/* =============================================================
+   FINAL · stage layout
+   ============================================================= */
+const FRAMES=[
+  {id:'00',t:'封面',s:'TripFlow Agent V2 · 产品形态总览',C:FrameCover},
+  {id:'01',t:'系统地图',s:'五层架构 + 6 个业务 SubAgent + 38 意图',C:FrameSystemMap},
+  {id:'02',t:'用户旅程',s:'璐璐的一天 · 13 节点 · 跨 6 个业务域',C:FrameJourney},
+  {id:'03',t:'主控台 (Home)',s:'早会简报 + 实时管线 + 工作队列',C:FrameHome},
+  {id:'04',t:'D1 · 爆款抓取',s:'透明管线 + 仿写候选 + 6 种快捷动作',C:FrameViral},
+  {id:'05',t:'D2 · 选题洞察',s:'归因卡片 + 4 维信号 + 直跳 C2.1',C:FrameTopic},
+  {id:'06',t:'D3 · 脚本工作区',s:'分段编辑 + A/B 钩子 + 5 维评分 + 资产引用',C:FrameScript},
+  {id:'07',t:'D4 · 素材库',s:'Moxt 文件系统 + 脚本召回 + 缺口检测',C:FrameMaterial},
+  {id:'08',t:'D5 · 剪辑工程',s:'智能粗剪时间轴 + Agent 建议 + BGM 候选',C:FrameEdit},
+  {id:'09',t:'D6 · 审核发布',s:'三平台差异化文案 + 错峰排程 + 撤回窗',C:FramePublish},
+  {id:'10',t:'资产关系图谱',s:'hk_023 引用追溯 · 4 跳传播路径',C:FrameAssetGraph},
+  {id:'11',t:'Agent 透明日志',s:'感知 → 推理 → 行动 → 观察 → 审查 → 输出',C:FrameAgentLog},
+];
+
+function App(){
+  return <div className="stage">
+    <div style={{width:1440,padding:'8px 4px 32px'}}>
+      <div className="serif" style={{fontSize:48,letterSpacing:'-.03em',fontWeight:500,marginBottom:6}}>TripFlow · Agent 原型与用户旅程</div>
+      <div style={{fontSize:13,color:'var(--ink-3)',maxWidth:880,lineHeight:1.6}}>
+        12 块展板，覆盖 6 个业务域、38 个业务意图、15 个组合工作流。包含完整产品形态（主控台→域→工程→发布→数据回流）、一次完整的 45s 内容生产用户旅程、Moxt 风格资产库文件系统、跨域资产引用图谱与 Agent 透明思考流。所有视觉沿用既有暖灰报纸 + 橙红强调的设计语言。
+      </div>
+      <div style={{display:'flex',gap:16,marginTop:14,fontSize:11,color:'var(--ink-3)'}}>
+        <span><span className="mono" style={{color:'var(--ink)',fontWeight:700}}>1440 × 900</span> · 设计画板</span>
+        <span><span className="mono" style={{color:'var(--ink)',fontWeight:700}}>Inter / Newsreader / JetBrains Mono</span></span>
+        <span><span className="mono" style={{color:'var(--accent)',fontWeight:700}}>#d6532b</span> 强调 · 暖灰渐进中性</span>
+      </div>
+    </div>
+    {FRAMES.map((f,i)=>{
+      const C=f.C;
+      return <div key={f.id} data-screen-label={`${f.id} ${f.t}`}>
+        <div className="frame-label">
+          <span className="num">F{f.id}</span>
+          <span className="ttl">{f.t}</span>
+          <span className="sub">— {f.s}</span>
+        </div>
+        <div className="frame"><C/></div>
+      </div>;
+    })}
+  </div>;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+  </script>
+  <style>
+    @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+    @keyframes bounce{0%,80%,100%{transform:translateY(0);opacity:.5}40%{transform:translateY(-3px);opacity:1}}
+  </style>
+</body>
+</html>

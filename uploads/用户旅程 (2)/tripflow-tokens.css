@@ -1,0 +1,261 @@
+/* TripFlow Design Tokens — strictly from 02-design-language.md
+   Scope: applied to .tf-scope so the design canvas chrome stays clean. */
+
+.tf-scope {
+  /* ── Neutrals (light) ───────────────────────────────── */
+  --bg-primary: #FFFFFF;
+  --bg-secondary: #F7F7F5;
+  --bg-tertiary: #F0EFEB;
+  --text-primary: #1A1A1A;
+  --text-secondary: #5F5E5A;
+  --text-tertiary: #888780;
+  --border-tertiary: rgba(0, 0, 0, 0.08);
+  --border-secondary: rgba(0, 0, 0, 0.15);
+
+  /* ── State (semantic) ───────────────────────────────── */
+  --info-bg: #E6F1FB;
+  --info-fg: #0C447C;
+  --success-bg: #EAF3DE;
+  --success-fg: #27500A;
+  --warning-bg: #FAEEDA;
+  --warning-fg: #633806;
+  --warning-line: #B5751B;
+  --danger-bg: #FCEBEB;
+  --danger-fg: #791F1F;
+
+  /* ── Domain hues ─────────────────────────────────────── */
+  --d1-coral: #D85A30;
+  --d1-coral-bg: #FBEBE3;
+  --d2-purple: #7F77DD;
+  --d2-purple-bg: #ECEAFB;
+  --d3-teal: #1D9E75;
+  --d3-teal-bg: #DEF1E9;
+  --d4-amber: #BA7517;
+  --d4-amber-bg: #F7EBD7;
+  --d5-blue: #378ADD;
+  --d5-blue-bg: #DEECFA;
+  --d6-pink: #D4537E;
+  --d6-pink-bg: #FAE3EC;
+
+  /* ── Type ───────────────────────────────────────────── */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* ── Radii ──────────────────────────────────────────── */
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+
+  /* ── Type sizes (only 5 allowed: 11/12/14/18/22) ────── */
+  --t-hint: 11px;
+  --t-small: 12px;
+  --t-body: 14px;
+  --t-h2: 18px;
+  --t-metric: 22px;
+
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  font-size: var(--t-body);
+  line-height: 1.5;
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── Dark mode ──────────────────────────────────────────── */
+.tf-scope[data-theme="dark"] {
+  --bg-primary: #0A0A0A;
+  --bg-secondary: #161616;
+  --bg-tertiary: #1F1F1F;
+  --text-primary: #EFEFEC;
+  --text-secondary: #9C9A92;
+  --text-tertiary: #6B6A65;
+  --border-tertiary: rgba(255, 255, 255, 0.08);
+  --border-secondary: rgba(255, 255, 255, 0.15);
+
+  --info-bg: #0E2A48;
+  --info-fg: #BBD8F4;
+  --success-bg: #1B3010;
+  --success-fg: #C7E0A6;
+  --warning-bg: #3A2510;
+  --warning-fg: #F2CB8B;
+  --warning-line: #E0A658;
+  --danger-bg: #3A1414;
+  --danger-fg: #F4B8B8;
+
+  --d1-coral-bg: #3B1B0F;
+  --d2-purple-bg: #1F1D38;
+  --d3-teal-bg: #0F2E22;
+  --d4-amber-bg: #2F2010;
+  --d5-blue-bg: #0F2640;
+  --d6-pink-bg: #361520;
+}
+
+/* ── Element resets within scope ────────────────────────── */
+.tf-scope, .tf-scope * { box-sizing: border-box; }
+.tf-scope button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; }
+.tf-scope input, .tf-scope textarea { font: inherit; color: inherit; }
+.tf-scope ::selection { background: var(--info-bg); color: var(--info-fg); }
+
+/* Hide scrollbars inside artboards (matches dc-card behavior) */
+.tf-scope ::-webkit-scrollbar { width: 6px; height: 6px; }
+.tf-scope ::-webkit-scrollbar-thumb { background: var(--border-secondary); border-radius: 3px; }
+.tf-scope ::-webkit-scrollbar-track { background: transparent; }
+
+/* ── Atoms ──────────────────────────────────────────────── */
+
+/* Button */
+.tf-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: var(--r-sm);
+  font-size: var(--t-body);
+  font-weight: 500;
+  white-space: nowrap;
+  transition: background 200ms ease-out, border-color 200ms ease-out, color 200ms ease-out;
+  border: 0.5px solid transparent;
+}
+.tf-btn--sm { height: 28px; padding: 0 10px; font-size: var(--t-small); }
+.tf-btn--lg { height: 40px; padding: 0 16px; }
+.tf-btn--primary { background: var(--text-primary); color: var(--bg-primary); }
+.tf-btn--primary:hover { background: var(--text-secondary); }
+.tf-btn--secondary { border-color: var(--border-tertiary); background: transparent; }
+.tf-btn--secondary:hover { background: var(--bg-secondary); border-color: var(--border-secondary); }
+.tf-btn--ghost:hover { background: var(--bg-secondary); }
+.tf-btn--danger { border-color: var(--danger-fg); color: var(--danger-fg); }
+.tf-btn--danger:hover { background: var(--danger-bg); }
+.tf-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+/* Card */
+.tf-card {
+  background: var(--bg-primary);
+  border: 0.5px solid var(--border-tertiary);
+  border-radius: var(--r-md);
+  transition: border-color 200ms ease-out;
+}
+.tf-card--flat { background: var(--bg-secondary); border-color: transparent; }
+.tf-card--featured { border-width: 2px; border-color: var(--info-fg); }
+.tf-card:hover:not(.tf-card--featured):not(.tf-card--flat) { border-color: var(--border-secondary); }
+
+/* Input */
+.tf-input {
+  height: 36px;
+  padding: 0 12px;
+  border-radius: var(--r-md);
+  border: 0.5px solid var(--border-tertiary);
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-size: var(--t-body);
+  width: 100%;
+  outline: none;
+  transition: box-shadow 200ms ease-out, border-color 200ms ease-out;
+}
+.tf-input:hover { border-color: var(--border-secondary); }
+.tf-input:focus { box-shadow: 0 0 0 2px var(--info-bg); border-color: var(--info-fg); }
+.tf-input::placeholder { color: var(--text-tertiary); }
+
+/* Badge */
+.tf-badge {
+  display: inline-flex;
+  align-items: center;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: var(--r-sm);
+  font-size: var(--t-hint);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+}
+.tf-badge--info { background: var(--info-bg); color: var(--info-fg); }
+.tf-badge--success { background: var(--success-bg); color: var(--success-fg); }
+.tf-badge--warning { background: var(--warning-bg); color: var(--warning-fg); }
+.tf-badge--danger { background: var(--danger-bg); color: var(--danger-fg); }
+.tf-badge--neutral { background: var(--bg-secondary); color: var(--text-secondary); }
+.tf-badge--d1 { background: var(--d1-coral-bg); color: var(--d1-coral); }
+.tf-badge--d2 { background: var(--d2-purple-bg); color: var(--d2-purple); }
+.tf-badge--d3 { background: var(--d3-teal-bg); color: var(--d3-teal); }
+.tf-badge--d4 { background: var(--d4-amber-bg); color: var(--d4-amber); }
+.tf-badge--d5 { background: var(--d5-blue-bg); color: var(--d5-blue); }
+.tf-badge--d6 { background: var(--d6-pink-bg); color: var(--d6-pink); }
+
+/* Skeleton */
+.tf-skel { background: var(--bg-tertiary); border-radius: var(--r-sm); }
+
+/* Divider */
+.tf-divider { height: 0.5px; background: var(--border-tertiary); }
+.tf-divider-v { width: 0.5px; align-self: stretch; background: var(--border-tertiary); }
+
+/* Mono small (transparency log) */
+.tf-mono { font-family: var(--font-mono); font-size: var(--t-hint); line-height: 1.55; }
+
+/* Icon button (square 28px) */
+.tf-icon-btn {
+  width: 28px; height: 28px;
+  display: inline-flex; align-items: center; justify-content: center;
+  border-radius: var(--r-sm);
+  color: var(--text-secondary);
+  transition: background 200ms ease-out, color 200ms ease-out;
+}
+.tf-icon-btn:hover { background: var(--bg-secondary); color: var(--text-primary); }
+
+/* Sidebar item */
+.tf-side-item {
+  display: flex; align-items: center; gap: 8px;
+  height: 28px; padding: 0 8px;
+  border-radius: var(--r-sm);
+  font-size: var(--t-hint);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: background 200ms ease-out, color 200ms ease-out;
+  position: relative;
+}
+.tf-side-item:hover { background: var(--bg-secondary); color: var(--text-primary); }
+.tf-side-item--active { background: var(--bg-secondary); color: var(--text-primary); font-weight: 500; }
+.tf-side-item--active::before {
+  content: "";
+  position: absolute; left: -8px; top: 6px; bottom: 6px; width: 2px;
+  border-radius: 1px;
+  background: var(--text-primary);
+}
+
+/* Tabs */
+.tf-tabs { display: flex; gap: 16px; border-bottom: 0.5px solid var(--border-tertiary); }
+.tf-tab {
+  height: 28px;
+  padding: 0 2px;
+  font-size: var(--t-small);
+  color: var(--text-tertiary);
+  border-bottom: 2px solid transparent;
+  margin-bottom: -0.5px;
+  cursor: pointer;
+  transition: color 200ms ease-out, border-color 200ms ease-out;
+}
+.tf-tab:hover { color: var(--text-primary); }
+.tf-tab--active { color: var(--text-primary); border-color: var(--text-primary); }
+
+/* Push P0 banner ring */
+.tf-push-banner {
+  background: var(--warning-bg);
+  border: 0.5px solid var(--warning-line);
+  border-radius: var(--r-md);
+  color: var(--warning-fg);
+}
+
+/* Pulse dot */
+@keyframes tf-pulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.35; }
+}
+.tf-pulse { animation: tf-pulse 1.4s ease-in-out infinite; }
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .tf-scope *, .tf-scope *::before, .tf-scope *::after {
+    animation-duration: 0ms !important;
+    transition-duration: 0ms !important;
+  }
+}

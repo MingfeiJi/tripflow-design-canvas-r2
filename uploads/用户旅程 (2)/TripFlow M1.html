@@ -1,0 +1,185 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<title>TripFlow · 全流程设计画布</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="m1/tokens.css">
+<style>
+  html, body { margin: 0; padding: 0; height: 100%; background: #f0eee9; font-family: -apple-system, BlinkMacSystemFont, system-ui, sans-serif; }
+  #root { width: 100%; height: 100%; }
+  .tf *::-webkit-scrollbar { width: 6px; height: 6px; }
+  .tf *::-webkit-scrollbar-thumb { background: rgba(0,0,0,0.15); border-radius: 3px; }
+  .tf-dark *::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.15); }
+</style>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/babel" src="design-canvas.jsx"></script>
+<script type="text/babel" src="m1/shared.jsx"></script>
+<script type="text/babel" src="m1/d1-home.jsx"></script>
+<script type="text/babel" src="m1/d1-attribution.jsx"></script>
+<script type="text/babel" src="m1/i12-rewrite.jsx"></script>
+<script type="text/babel" src="m1/states-grids.jsx"></script>
+<script type="text/babel" src="m1/kp6-log.jsx"></script>
+<script type="text/babel" src="m1/kp1-konsole.jsx"></script>
+<script type="text/babel" src="m1/domains.jsx"></script>
+<script type="text/babel" src="m1/flow3a.jsx"></script>
+<script type="text/babel" src="m1/flow3b.jsx"></script>
+
+<script type="text/babel">
+
+function App() {
+  return (
+    <DesignCanvas>
+
+      {/* ========================================
+           SECTION 0 · 主控台 + 6 域主页
+         ======================================== */}
+      <DCSection
+        id="overview"
+        title="① 主控台 + 6 域主页"
+        subtitle="用户旅程起点 · 璐璐每天先到主控台,然后向 6 个域辐射"
+      >
+        <DCArtboard id="kp1" label="KP1 · 主控台早会(P0 Push + 3 项 + Job Pipeline)" width={1280} height={840}>
+          <KP1Konsole/>
+        </DCArtboard>
+
+        <DCArtboard id="d1-home" label="D1 爆款抓取 · 9 卡 + state cycler" width={1280} height={840}>
+          <D1Home/>
+        </DCArtboard>
+
+        <DCArtboard id="d2-home" label="D2 选题池 · 7d 滑窗 + 5 待决策" width={1280} height={840}>
+          <D2Selection/>
+        </DCArtboard>
+
+        <DCArtboard id="d3-home" label="D3 脚本工坊 · 4 段 + 5 维评分" width={1280} height={840}>
+          <D3Workshop/>
+        </DCArtboard>
+
+        <DCArtboard id="d5-home" label="D5 剪辑 · 时间线 + 字幕/封面/BGM" width={1280} height={840}>
+          <D5Edit/>
+        </DCArtboard>
+
+        <DCArtboard id="d6-home" label="D6 发布 · 排期 + 24h 数据回流" width={1280} height={840}>
+          <D6Publish/>
+        </DCArtboard>
+      </DCSection>
+
+      {/* ========================================
+           SECTION 1 · Flow 1 · D1 + I1.2 仿写候选
+         ======================================== */}
+      <DCSection
+        id="flow1"
+        title="② Flow 1 · 看到爆款 → 仿写候选 → 送 D3"
+        subtitle="主入口 · D1 爆款抓取的核心闭环 · 5 状态全覆盖"
+      >
+        <DCArtboard id="f1-s1-d1" label="F1-S1 · D1 主页(已在 Section 0)" width={1280} height={840}>
+          <D1Home/>
+        </DCArtboard>
+
+        <DCArtboard id="f1-s2-attr" label="F1-S2 · 点视频 → 归因详情(为什么爆 + 4 维拆解)" width={1280} height={840}>
+          <D1Attribution/>
+        </DCArtboard>
+
+        <DCArtboard id="f1-s3-i12" label="F1-S3 · I1.2 仿写候选(默认 normal · 顶部可切状态)" width={1280} height={840}>
+          <I12Rewrite/>
+        </DCArtboard>
+
+        <DCArtboard id="f1-s4-states" label="F1-S4 · I1.2 五状态对照网格(empty/loading/normal/error/timeout)" width={1280} height={760}>
+          <I12States/>
+        </DCArtboard>
+      </DCSection>
+
+      {/* ========================================
+           SECTION 2 · Flow 2 · KP6 透明日志
+         ======================================== */}
+      <DCSection
+        id="flow2"
+        title="③ Flow 2 · KP6 透明日志(全局 ⌘\\)"
+        subtitle="把 Agent 的 6 阶段思考过程 stream 出来 · 4 状态全覆盖"
+      >
+        <DCArtboard id="f2-s1-default" label="F2-S1 · 默认主屏(D3 编辑器 + 抽屉收起)" width={1280} height={840}>
+          <KP6Log/>
+        </DCArtboard>
+
+        <DCArtboard id="f2-s2-states" label="F2-S2 · 4 状态对照(idle/streaming/expanded/error+降级)" width={1280} height={760}>
+          <KP6States/>
+        </DCArtboard>
+      </DCSection>
+
+      {/* ========================================
+           SECTION 3 · Flow 3 · D4 + KP3 决策
+         ======================================== */}
+      <DCSection
+        id="flow3"
+        title="④ Flow 3 · 素材缺口 → KP3 决策 → 补采"
+        subtitle="复杂分支 · 璐璐做关键决策 · A 用相似 / B 占位补采 / C 重写绕开"
+      >
+        <DCArtboard id="f3-s1-d4" label="F3-S1 · D4 召回页(top 列表 + 缺口 stripe)" width={1280} height={840}>
+          <D4Recall/>
+        </DCArtboard>
+
+        <DCArtboard id="f3-s2-kp3" label="F3-S2 · KP3 决策 modal(三选 A/B/C · 含影响预估)" width={1280} height={840}>
+          <KP3DecisionModal/>
+        </DCArtboard>
+
+        <DCArtboard id="f3-s3-supp" label="F3-S3 · 选 B → 补采清单(占位卡 + 拍摄 brief)" width={1280} height={840}>
+          <SupplementList/>
+        </DCArtboard>
+
+        <DCArtboard id="f3-s4-pathc" label="F3-S4 · 选 C → 改钩子绕开(D3 回写 + diff)" width={1280} height={840}>
+          <PostDecisionC/>
+        </DCArtboard>
+      </DCSection>
+
+      {/* ========================================
+           Post-its · 设计自检
+         ======================================== */}
+      <DCPostIt top={120} left={40} width={240} rotate={-3}>
+        <strong>从这里开始</strong><br/>
+        滚轮缩放 · 空格拖拽 · 双击 artboard 全屏。<br/>
+        画布顺序 = 设计阅读路径:<br/>
+        ① 主控台 → ② Flow 1 → ③ Flow 2 → ④ Flow 3
+      </DCPostIt>
+
+      <DCPostIt top={420} left={40} width={240} rotate={2}>
+        <strong>三大 Push 锚点</strong><br/>
+        ☑ <em>Push P0</em> · 主控台顶部 banner<br/>
+        ☑ <em>透明日志</em> · ⌘\\ 全局抽屉<br/>
+        ☑ <em>KP3 决策</em> · modal 三选 + 影响预估
+      </DCPostIt>
+
+      <DCPostIt top={720} left={40} width={240} rotate={-2}>
+        <strong>设计语言锁死</strong><br/>
+        · 字号 · 仅 11/12/13/14/18/22<br/>
+        · 圆角 · 仅 r-sm/r-md(4 / 6)<br/>
+        · 描边 · 0.5px solid var(--border-tertiary)<br/>
+        · 域色 · 6 个域色仅作 accent · 不做大面积填色
+      </DCPostIt>
+
+      <DCPostIt top={1020} left={40} width={240} rotate={2}>
+        <strong>5 状态契约</strong><br/>
+        每个意图必须实现:<br/>
+        empty / loading / normal / error / timeout<br/>
+        F1-S4 / F2-S2 是状态对照网格 · 一眼看 5 状态
+      </DCPostIt>
+
+      <DCPostIt top={1320} left={40} width={240} rotate={-1}>
+        <strong>暗色模式</strong><br/>
+        每屏右上 ☾/☀ 按钮可切。<br/>
+        所有色值走 token,亮/暗自动切换。
+      </DCPostIt>
+
+    </DesignCanvas>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+</body>
+</html>

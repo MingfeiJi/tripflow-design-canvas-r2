@@ -1,0 +1,1472 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<title>TripFlow · 用户体验地图体系</title>
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Newsreader:ital,wght@0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  :root{
+    --bg:#f4f1ec; --bg-warm:#ebe6dd; --ink:#1a1815; --ink-2:#3a342c; --ink-3:#6b6358; --ink-4:#9a9286;
+    --line:#e0d8cc; --line-2:#d2c8b8; --paper:#fbfaf6; --accent:#d6532b; --accent-2:#b8431f;
+    --accent-soft:#f5e6dc; --green:#3f6b4f; --gold:#a87b2d; --blue:#3d5a7a; --plum:#7a3d5a;
+    --d1:#b8431f; --d2:#a87b2d; --d3:#3f6b4f; --d4:#3d5a7a; --d5:#7a3d5a; --d6:#1a1815;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{background:var(--bg);color:var(--ink);font-family:'Inter','PingFang SC','Microsoft YaHei',sans-serif;-webkit-font-smoothing:antialiased;font-size:13px}
+  body{overflow-x:hidden}
+  .serif{font-family:'Newsreader',Georgia,serif}
+  .mono{font-family:'JetBrains Mono',monospace;font-feature-settings:"zero"}
+  .it{font-style:italic}
+
+  /* === LAYOUT === */
+  .nav{position:fixed;top:0;left:0;right:0;height:48px;background:rgba(251,250,246,.95);border-bottom:1px solid var(--line);backdrop-filter:blur(8px);z-index:100;display:flex;align-items:center;padding:0 28px;gap:18px}
+  .nav .logo{display:flex;align-items:center;gap:8px}
+  .nav .logo .m{width:24px;height:24px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;border-radius:4px;font-family:'JetBrains Mono';font-weight:800;font-size:12px}
+  .nav .logo .t{font-weight:700;letter-spacing:-.01em;font-size:13px}
+  .nav .logo .s{font-family:'JetBrains Mono';font-size:9px;color:var(--ink-4);letter-spacing:.16em;border-left:1px solid var(--line);padding-left:10px;margin-left:4px}
+  .nav .links{display:flex;gap:2px;margin-left:auto}
+  .nav a{font-size:11px;color:var(--ink-3);padding:5px 9px;border-radius:4px;text-decoration:none;font-weight:500;letter-spacing:.02em}
+  .nav a:hover{background:var(--bg-warm);color:var(--ink)}
+  .nav .meta{font-family:'JetBrains Mono';font-size:9px;color:var(--ink-4);letter-spacing:.12em;margin-left:14px}
+
+  main{padding-top:48px;max-width:1620px;margin:0 auto}
+  section{padding:56px 32px 24px;border-bottom:1px solid var(--line);scroll-margin-top:56px}
+  section:last-child{border-bottom:none}
+  .sec-head{display:flex;align-items:flex-end;gap:14px;margin-bottom:24px;padding-bottom:14px;border-bottom:1px solid var(--line)}
+  .sec-head .num{font-family:'JetBrains Mono';font-size:11px;color:var(--ink-4);letter-spacing:.16em;padding-bottom:5px}
+  .sec-head .ttl{font-family:'Newsreader';font-size:36px;font-weight:500;letter-spacing:-.02em;line-height:1}
+  .sec-head .sub{font-size:12px;color:var(--ink-3);padding-bottom:6px;margin-left:auto;max-width:560px;text-align:right;line-height:1.5}
+
+  /* === MAP MATRIX === */
+  .map{background:var(--paper);border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .map-stages{display:grid;background:var(--bg-warm);border-bottom:1px solid var(--line)}
+  .stage-cell{padding:10px 12px;border-right:1px solid var(--line);position:relative}
+  .stage-cell:last-child{border-right:none}
+  .stage-cell .n{font-family:'JetBrains Mono';font-size:9px;color:var(--ink-4);letter-spacing:.1em;font-weight:600}
+  .stage-cell .t{font-size:13px;font-weight:700;letter-spacing:-.01em;margin-top:2px}
+  .stage-cell .s{font-family:'JetBrains Mono';font-size:9px;color:var(--ink-3);margin-top:3px;letter-spacing:.04em}
+  .stage-cell .bar{position:absolute;top:0;left:0;right:0;height:3px}
+
+  .map-row{display:grid;border-bottom:1px solid var(--line);min-height:0}
+  .map-row:last-child{border-bottom:none}
+  .row-label{padding:10px 14px;background:var(--paper);border-right:1px solid var(--line);position:sticky;left:0;z-index:1}
+  .row-label .l{font-family:'JetBrains Mono';font-size:9px;color:var(--ink-4);letter-spacing:.14em;text-transform:uppercase;font-weight:600}
+  .row-label .d{font-size:11px;color:var(--ink-2);font-weight:500;margin-top:3px;line-height:1.4}
+  .cell{padding:10px 12px;border-right:1px solid var(--line);font-size:11px;line-height:1.55;color:var(--ink-2)}
+  .cell:last-child{border-right:none}
+  .cell strong{color:var(--ink);font-weight:600}
+  .cell .quote{font-family:'Newsreader';font-style:italic;color:var(--ink);font-size:12px;line-height:1.45;display:block;padding:4px 7px;background:var(--bg);border-left:2px solid var(--accent);border-radius:2px}
+  .cell .ui{display:inline-block;font-family:'JetBrains Mono';font-size:9px;padding:1px 5px;background:var(--bg-warm);border-radius:2px;color:var(--ink-3);margin:1px 2px 1px 0;letter-spacing:.02em}
+  .cell .tool{display:inline-block;font-family:'JetBrains Mono';font-size:9px;padding:1px 5px;background:var(--ink);color:#fff;border-radius:2px;margin:1px 2px 1px 0;letter-spacing:.02em}
+  .cell .file{display:inline-block;font-family:'JetBrains Mono';font-size:9px;padding:1px 5px;background:var(--bg);border:1px solid var(--line);border-radius:2px;color:var(--ink-3);margin:1px 2px 1px 0}
+  .cell.intent{font-family:'JetBrains Mono';font-size:10px;color:var(--accent);font-weight:600;letter-spacing:.04em}
+  .cell .pain{display:flex;gap:5px;align-items:flex-start;font-size:10.5px;color:var(--ink-2)}
+  .cell .pain::before{content:"!";width:13px;height:13px;border-radius:99px;background:var(--accent);color:#fff;font-size:9px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+  .cell .opp{display:flex;gap:5px;align-items:flex-start;font-size:10.5px;color:var(--ink-2)}
+  .cell .opp::before{content:"+";width:13px;height:13px;border-radius:99px;background:var(--green);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;line-height:1}
+  .cell .kpi{display:flex;justify-content:space-between;align-items:baseline;font-family:'JetBrains Mono';font-size:10px;color:var(--ink-3);padding:2px 0;border-bottom:1px dotted var(--line)}
+  .cell .kpi:last-child{border-bottom:none}
+  .cell .kpi b{color:var(--ink);font-weight:600}
+  .row-actor{background:linear-gradient(180deg,var(--paper),var(--bg))}
+  .row-agent{background:#fbf7f2}
+  .row-data{background:#f7f5ef}
+  .row-pain{background:#fef4ee}
+  .row-opp{background:#f1f5f0}
+
+  /* small badges */
+  .b{display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:2px;font-family:'JetBrains Mono';font-size:9px;font-weight:600;letter-spacing:.06em}
+  .b-ok{background:#e3ede5;color:var(--green)}
+  .b-warn{background:#f5e9d8;color:var(--gold)}
+  .b-err{background:#f5dfd5;color:var(--accent-2)}
+  .b-info{background:#e0e6ee;color:var(--blue)}
+  .b-dark{background:var(--ink);color:#fff}
+
+  /* emotion curve */
+  .emotion-row{padding:0 !important}
+  .emotion-row svg{display:block;width:100%}
+
+  /* domain card grid */
+  .dom-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:18px}
+  .dom-card{padding:14px 16px;background:var(--paper);border:1px solid var(--line);border-radius:6px;border-top:3px solid var(--ink)}
+  .dom-card .h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+  .dom-card .glyph{width:22px;height:22px;background:var(--ink);color:#fff;display:flex;align-items:center;justify-content:center;border-radius:3px;font-family:'JetBrains Mono';font-weight:800;font-size:11px}
+  .dom-card .id{font-family:'JetBrains Mono';font-size:9px;color:var(--ink-4);letter-spacing:.1em}
+  .dom-card .nm{font-size:14px;font-weight:700;letter-spacing:-.01em}
+  .dom-card .desc{font-size:11px;color:var(--ink-3);line-height:1.5;margin-bottom:8px}
+  .dom-card .stat{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;font-size:10px;padding-top:8px;border-top:1px dashed var(--line)}
+  .dom-card .stat b{display:block;font-family:'JetBrains Mono';font-size:14px;font-weight:700;color:var(--ink)}
+  .dom-card .stat span{color:var(--ink-4);font-size:9px;letter-spacing:.04em}
+
+  /* legend */
+  .legend{display:flex;gap:14px;flex-wrap:wrap;padding:12px 16px;background:var(--paper);border:1px solid var(--line);border-radius:6px;margin-bottom:18px;font-size:11px;color:var(--ink-3)}
+  .legend .item{display:flex;align-items:center;gap:6px}
+  .legend .sw{width:14px;height:14px;border-radius:3px}
+
+  /* branch */
+  .branch-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:14px}
+  .branch{background:var(--paper);border:1px solid var(--line);border-radius:6px;overflow:hidden}
+  .branch-h{padding:10px 14px;background:var(--bg-warm);border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px}
+  .branch-h .id{font-family:'JetBrains Mono';font-size:9px;color:var(--accent);letter-spacing:.12em;font-weight:700;padding:2px 6px;background:var(--accent-soft);border-radius:2px}
+  .branch-h .ttl{font-size:13px;font-weight:700;letter-spacing:-.01em}
+  .branch-h .freq{font-family:'JetBrains Mono';font-size:9px;color:var(--ink-4);margin-left:auto;letter-spacing:.06em}
+  .branch-flow{padding:12px 14px;display:flex;flex-direction:column;gap:5px}
+  .step{display:grid;grid-template-columns:54px 22px 1fr;gap:8px;align-items:flex-start;padding:5px 0;border-bottom:1px dashed var(--line)}
+  .step:last-child{border-bottom:none}
+  .step .t{font-family:'JetBrains Mono';font-size:9px;color:var(--ink-4);padding-top:3px;letter-spacing:.04em}
+  .step .who{font-family:'JetBrains Mono';font-size:9px;font-weight:700;letter-spacing:.06em;padding:2px 4px;border-radius:2px;text-align:center;line-height:1}
+  .step .who.u{background:var(--accent);color:#fff}
+  .step .who.a{background:var(--ink);color:#fff}
+  .step .who.s{background:var(--blue);color:#fff}
+  .step .body{font-size:11px;line-height:1.5;color:var(--ink-2)}
+  .step .body b{color:var(--ink);font-weight:600}
+  .branch-foot{padding:8px 14px;background:var(--bg);border-top:1px solid var(--line);font-size:10.5px;color:var(--ink-3);display:flex;gap:14px}
+  .branch-foot strong{color:var(--ink);font-weight:600}
+
+  /* key page mock */
+  .blowup-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .blow{background:var(--paper);border:1px solid var(--line);border-radius:6px;overflow:hidden;display:grid;grid-template-columns:1.4fr 1fr}
+  .blow-mock{background:#1a1815;color:#fff;padding:18px 16px;position:relative;min-height:280px}
+  .blow-mock.lite{background:var(--bg);color:var(--ink)}
+  .blow-mock .annot{position:absolute;background:var(--accent);color:#fff;font-family:'JetBrains Mono';font-size:9px;padding:2px 5px;border-radius:2px;letter-spacing:.06em;font-weight:700}
+  .blow-spec{padding:14px 16px;display:flex;flex-direction:column;gap:8px;font-size:11px;line-height:1.5}
+  .blow-spec h4{font-family:'JetBrains Mono';font-size:9px;color:var(--ink-4);letter-spacing:.16em;margin-top:6px;text-transform:uppercase}
+  .blow-spec h4:first-child{margin-top:0}
+  .blow-spec ul{list-style:none;padding:0;display:flex;flex-direction:column;gap:3px}
+  .blow-spec li{padding-left:14px;position:relative;font-size:10.5px;color:var(--ink-2);line-height:1.5}
+  .blow-spec li::before{content:"›";position:absolute;left:2px;color:var(--accent);font-weight:700}
+
+  .frontstate{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-top:6px}
+  .fs{padding:6px 8px;border:1px solid var(--line);border-radius:3px;background:var(--bg);font-size:10px}
+  .fs .l{font-family:'JetBrains Mono';font-size:8px;letter-spacing:.1em;font-weight:700;margin-bottom:2px}
+  .fs.empty .l{color:var(--ink-4)}
+  .fs.load .l{color:var(--blue)}
+  .fs.norm .l{color:var(--green)}
+  .fs.err .l{color:var(--accent)}
+  .fs.tmo .l{color:var(--gold)}
+  .fs .v{font-size:9px;color:var(--ink-3);line-height:1.3}
+
+  /* TOC card */
+  .toc{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:18px}
+  .toc-card{padding:12px 14px;background:var(--paper);border:1px solid var(--line);border-radius:6px}
+  .toc-card .nu{font-family:'JetBrains Mono';font-size:10px;color:var(--ink-4);letter-spacing:.12em;font-weight:600}
+  .toc-card .h{font-size:13px;font-weight:700;letter-spacing:-.01em;margin-top:2px}
+  .toc-card .d{font-size:10.5px;color:var(--ink-3);margin-top:4px;line-height:1.5}
+  .toc-card a{text-decoration:none;color:inherit;display:block}
+
+  /* small h3 */
+  .h3{font-family:'Newsreader';font-size:22px;font-weight:600;letter-spacing:-.01em;margin-bottom:10px;display:flex;align-items:center;gap:10px}
+  .h3 .tag{font-family:'JetBrains Mono';font-size:10px;color:var(--ink-4);letter-spacing:.12em;font-weight:400;padding:2px 6px;background:var(--bg-warm);border-radius:2px}
+
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+
+  /* domain bar at top of domain map */
+  .dm-strip{display:flex;align-items:center;gap:12px;margin-bottom:12px;padding:10px 14px;background:var(--paper);border:1px solid var(--line);border-radius:6px}
+  .dm-strip .dot{width:14px;height:14px;border-radius:3px}
+  .dm-strip .id{font-family:'JetBrains Mono';font-size:11px;font-weight:700;letter-spacing:.06em}
+  .dm-strip .nm{font-size:15px;font-weight:700;letter-spacing:-.01em}
+  .dm-strip .desc{font-size:11px;color:var(--ink-3)}
+  .dm-strip .meta{margin-left:auto;font-family:'JetBrains Mono';font-size:10px;color:var(--ink-3);display:flex;gap:14px}
+
+  /* glossary */
+  .glossary{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;font-size:11px}
+  .glo{padding:10px 12px;background:var(--paper);border:1px solid var(--line);border-radius:5px}
+  .glo .t{font-family:'JetBrains Mono';font-size:10px;font-weight:700;color:var(--ink);letter-spacing:.06em}
+  .glo .d{margin-top:3px;color:var(--ink-3);line-height:1.5;font-size:10.5px}
+
+  @media print {
+    .nav{position:static}
+    main{padding-top:0}
+    section{break-inside:avoid;page-break-inside:avoid}
+    *{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  }
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <div class="logo">
+    <div class="m">T</div>
+    <div class="t">TripFlow</div>
+    <div class="s">体验地图体系 V2</div>
+  </div>
+  <div class="meta">2026-04 · 内容运营视角 · 16 张图 · 主流程+6 域+8 分支+关键页</div>
+  <div class="links">
+    <a href="#toc">目录</a>
+    <a href="#legend">图例</a>
+    <a href="#master">主流程</a>
+    <a href="#d1">D1</a>
+    <a href="#d2">D2</a>
+    <a href="#d3">D3</a>
+    <a href="#d4">D4</a>
+    <a href="#d5">D5</a>
+    <a href="#d6">D6</a>
+    <a href="#branches">分支</a>
+    <a href="#blowup">关键页</a>
+  </div>
+</nav>
+
+<main>
+
+<!-- ============================================================
+     0 · TOC + 图例
+     ============================================================ -->
+<section id="toc" style="padding-top:80px">
+  <div class="sec-head">
+    <div class="num">F00</div>
+    <div class="ttl">用户体验地图体系</div>
+    <div class="sub">主用户:璐璐(内容运营)。本文档共 16 张图,1 张主流程地图覆盖 13 个交互节点,6 张业务域细图,8 张关键分支流程,以及 6 张关键页前端状态详图。所有地图按 10 行矩阵呈现:阶段名称、用户行为、用户输入、前端状态、Agent 行为、机会点、成功指标、数据流、耗时基线、痛点。</div>
+  </div>
+
+  <div class="toc">
+    <div class="toc-card"><a href="#master"><div class="nu">F01 · MASTER</div><div class="h">主流程地图</div><div class="d">从早会简报到次日数据回流的完整工作日 · 13 节点 · 跨 6 域</div></a></div>
+    <div class="toc-card"><a href="#d1"><div class="nu">F02 · D1</div><div class="h">爆款抓取域</div><div class="d">7 意图 · 用户主入口 + 后台抓取 · 透明管线</div></a></div>
+    <div class="toc-card"><a href="#d2"><div class="nu">F03 · D2</div><div class="h">选题洞察域</div><div class="d">7 意图 · 4 维归因卡 · 直跳脚本编写 C2.1</div></a></div>
+    <div class="toc-card"><a href="#d3"><div class="nu">F04 · D3</div><div class="h">脚本创作域</div><div class="d">7 意图 · 段落级编辑 + A/B 钩子 + 5 维评分</div></a></div>
+    <div class="toc-card"><a href="#d4"><div class="nu">F05 · D4</div><div class="h">素材管理域</div><div class="d">6 意图 · 文件系统召回 + 缺口检测</div></a></div>
+    <div class="toc-card"><a href="#d5"><div class="nu">F06 · D5</div><div class="h">剪辑生产域</div><div class="d">6 意图 · 智能粗剪 + Max 工程衔接</div></a></div>
+    <div class="toc-card"><a href="#d6"><div class="nu">F07 · D6</div><div class="h">审核发布域</div><div class="d">5 意图 · 三平台错峰 + 30min 撤回窗</div></a></div>
+    <div class="toc-card"><a href="#branches"><div class="nu">F08-15 · BRANCH</div><div class="h">8 个关键分支</div><div class="d">冷启动 · 抓取失败 · 审核驳回 · 缺口无解 · 跨业务线 · 二次仿写 · 主动打断 · 撤回</div></a></div>
+  </div>
+
+  <div id="legend" style="margin-top:32px"></div>
+  <div class="h3">图例 / Legend <span class="tag">阅读约定</span></div>
+  <div class="legend">
+    <div class="item"><span class="sw" style="background:var(--accent)"></span>用户(璐璐)</div>
+    <div class="item"><span class="sw" style="background:var(--ink)"></span>主 Agent / SubAgent</div>
+    <div class="item"><span class="sw" style="background:var(--blue)"></span>系统/调度器</div>
+    <div class="item"><span class="sw" style="background:var(--bg-warm);border:1px solid var(--line)"></span>UI 组件状态</div>
+    <div class="item"><span class="b b-ok">OK</span>成功</div>
+    <div class="item"><span class="b b-warn">WARN</span>降级/兜底</div>
+    <div class="item"><span class="b b-err">FAIL</span>失败/驳回</div>
+    <div class="item"><span class="b b-info">INFO</span>信息提示</div>
+  </div>
+
+  <div class="dom-grid" style="grid-template-columns:repeat(6,1fr);margin-top:18px">
+    <div class="dom-card" style="border-top-color:var(--d1)"><div class="h"><div class="glyph" style="background:var(--d1)">V</div><div><div class="id">D1</div><div class="nm">爆款抓取</div></div></div><div class="desc">已经火起来 → 仿写/趋势/归因</div><div class="stat"><div><b>7</b><span>意图</span></div><div><b>4</b><span>工具</span></div><div><b>3.2s</b><span>P50</span></div></div></div>
+    <div class="dom-card" style="border-top-color:var(--d2)"><div class="h"><div class="glyph" style="background:var(--d2)">T</div><div><div class="id">D2</div><div class="nm">选题洞察</div></div></div><div class="desc">还没火之前 → 主动发现</div><div class="stat"><div><b>7</b><span>意图</span></div><div><b>5</b><span>工具</span></div><div><b>1.8s</b><span>P50</span></div></div></div>
+    <div class="dom-card" style="border-top-color:var(--d3)"><div class="h"><div class="glyph" style="background:var(--d3)">S</div><div><div class="id">D3</div><div class="nm">脚本创作</div></div></div><div class="desc">灵感 → 可拍可剪结构化脚本</div><div class="stat"><div><b>7</b><span>意图</span></div><div><b>6</b><span>工具</span></div><div><b>1:22</b><span>P50</span></div></div></div>
+    <div class="dom-card" style="border-top-color:var(--d4)"><div class="h"><div class="glyph" style="background:var(--d4)">M</div><div><div class="id">D4</div><div class="nm">素材管理</div></div></div><div class="desc">召回 / 缺口检测 / 入库</div><div class="stat"><div><b>6</b><span>意图</span></div><div><b>5</b><span>工具</span></div><div><b>4.6s</b><span>P50</span></div></div></div>
+    <div class="dom-card" style="border-top-color:var(--d5)"><div class="h"><div class="glyph" style="background:var(--d5)">E</div><div><div class="id">D5</div><div class="nm">剪辑生产</div></div></div><div class="desc">脚本+素材 → 成片</div><div class="stat"><div><b>6</b><span>意图</span></div><div><b>7</b><span>工具</span></div><div><b>4:30</b><span>P50</span></div></div></div>
+    <div class="dom-card" style="border-top-color:var(--d6)"><div class="h"><div class="glyph" style="background:var(--d6)">P</div><div><div class="id">D6</div><div class="nm">审核发布</div></div></div><div class="desc">合规 + 多平台定时</div><div class="stat"><div><b>5</b><span>意图</span></div><div><b>4</b><span>工具</span></div><div><b>0:48</b><span>P50</span></div></div></div>
+  </div>
+</section>
+
+<!-- ============================================================
+     1 · MASTER JOURNEY MAP
+     ============================================================ -->
+<section id="master">
+  <div class="sec-head">
+    <div class="num">F01 · MASTER JOURNEY</div>
+    <div class="ttl">主流程 · 璐璐的一天</div>
+    <div class="sub">从 09:00 早会简报到次日 09:00 数据回流。覆盖 13 个交互节点、6 个业务域,产出 1 条 45s 视频在 3 平台发布。下方矩阵 10 行 × 13 列。</div>
+  </div>
+
+  <div class="map">
+
+    <!-- Stage header -->
+    <div class="map-stages" style="grid-template-columns:120px repeat(13,1fr)">
+      <div class="stage-cell" style="background:var(--ink);color:#fff"><div class="n">阶段 / 时间</div><div class="t" style="color:#fff">13 节点</div></div>
+      <div class="stage-cell"><div class="bar" style="background:var(--d1)"></div><div class="n">09:00 · D1+D2</div><div class="t">早会简报</div><div class="s">收信号</div></div>
+      <div class="stage-cell"><div class="bar" style="background:var(--d2)"></div><div class="n">09:02 · D2</div><div class="t">圈定方向</div><div class="s">业务线锚定</div></div>
+      <div class="stage-cell"><div class="bar" style="background:var(--d2)"></div><div class="n">09:04 · D2</div><div class="t">选题归因</div><div class="s">看 6 张选题卡</div></div>
+      <div class="stage-cell"><div class="bar" style="background:var(--d2)"></div><div class="n">09:08 · →D3</div><div class="t">触发写脚本</div><div class="s">C2.1 组合意图</div></div>
+      <div class="stage-cell"><div class="bar" style="background:var(--d3)"></div><div class="n">09:10 · D3</div><div class="t">脚本生成</div><div class="s">钩子+正文+CTA</div></div>
+      <div class="stage-cell"><div class="bar" style="background:var(--d3)"></div><div class="n">09:14 · D3</div><div class="t">分段调优</div><div class="s">A/B 钩子</div></div>
+      <div class="stage-cell"><div class="bar" style="background:var(--d4)"></div><div class="n">09:18 · →D4</div><div class="t">素材召回</div><div class="s">脚本驱动</div></div>
+      <div class="stage-cell"><div class="bar" style="background:var(--d4)"></div><div class="n">09:22 · D4</div><div class="t">缺口决策</div><div class="s">补/替/降级</div></div>
+      <div class="stage-cell"><div class="bar" style="background:var(--d5)"></div><div class="n">09:24 · →D5</div><div class="t">自动粗剪</div><div class="s">智能拼装</div></div>
+      <div class="stage-cell"><div class="bar" style="background:var(--d5)"></div><div class="n">09:32 · D5</div><div class="t">微调成片</div><div class="s">Max 工程</div></div>
+      <div class="stage-cell"><div class="bar" style="background:var(--d6)"></div><div class="n">09:38 · →D6</div><div class="t">审核+文案</div><div class="s">合规 · 三平台</div></div>
+      <div class="stage-cell"><div class="bar" style="background:var(--d6)"></div><div class="n">09:42 · D6</div><div class="t">定时发布</div><div class="s">错峰排程</div></div>
+      <div class="stage-cell"><div class="bar" style="background:var(--d1)"></div><div class="n">+24h · D6→D1</div><div class="t">数据回流</div><div class="s">爆款归档</div></div>
+    </div>
+
+    <!-- Row: emotion curve -->
+    <div class="map-row" style="grid-template-columns:120px 1fr">
+      <div class="row-label"><div class="l">情绪曲线</div><div class="d">满意度 / 流畅度感受</div></div>
+      <div class="cell emotion-row" style="padding:0;background:#fff">
+        <svg viewBox="0 0 1300 110" preserveAspectRatio="none" style="height:110px">
+          <defs>
+            <linearGradient id="em-grad" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stop-color="#3f6b4f" stop-opacity=".18"/>
+              <stop offset="100%" stop-color="#3f6b4f" stop-opacity="0"/>
+            </linearGradient>
+            <linearGradient id="em-grad-r" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0%" stop-color="#d6532b" stop-opacity=".22"/>
+              <stop offset="100%" stop-color="#d6532b" stop-opacity="0"/>
+            </linearGradient>
+          </defs>
+          <line x1="0" x2="1300" y1="55" y2="55" stroke="#e0d8cc" stroke-dasharray="2 4"/>
+          <text x="6" y="20" font-family="JetBrains Mono" font-size="9" fill="#9a9286" letter-spacing="1">峰</text>
+          <text x="6" y="100" font-family="JetBrains Mono" font-size="9" fill="#9a9286" letter-spacing="1">谷</text>
+          <!-- emotion path -->
+          <path d="M 50 60 L 150 40 L 250 35 L 350 25 L 450 30 L 550 20 L 650 50 L 750 80 L 850 35 L 950 60 L 1050 30 L 1150 22 L 1250 15"
+                fill="none" stroke="#1a1815" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+          <!-- nodes -->
+          <g font-family="JetBrains Mono" font-size="9" fill="#1a1815">
+            <circle cx="50" cy="60" r="4" fill="#fbfaf6" stroke="#1a1815" stroke-width="1.5"/>
+            <circle cx="150" cy="40" r="4" fill="#fbfaf6" stroke="#1a1815" stroke-width="1.5"/>
+            <circle cx="250" cy="35" r="4" fill="#fbfaf6" stroke="#1a1815" stroke-width="1.5"/>
+            <circle cx="350" cy="25" r="4" fill="#3f6b4f" stroke="#3f6b4f" stroke-width="1.5"/>
+            <circle cx="450" cy="30" r="4" fill="#fbfaf6" stroke="#1a1815" stroke-width="1.5"/>
+            <circle cx="550" cy="20" r="5" fill="#3f6b4f" stroke="#3f6b4f" stroke-width="1.5"/>
+            <circle cx="650" cy="50" r="4" fill="#fbfaf6" stroke="#1a1815" stroke-width="1.5"/>
+            <circle cx="750" cy="80" r="5" fill="#d6532b" stroke="#d6532b" stroke-width="1.5"/>
+            <circle cx="850" cy="35" r="4" fill="#fbfaf6" stroke="#1a1815" stroke-width="1.5"/>
+            <circle cx="950" cy="60" r="4" fill="#d6532b" stroke="#d6532b" stroke-width="1.5"/>
+            <circle cx="1050" cy="30" r="4" fill="#fbfaf6" stroke="#1a1815" stroke-width="1.5"/>
+            <circle cx="1150" cy="22" r="4" fill="#fbfaf6" stroke="#1a1815" stroke-width="1.5"/>
+            <circle cx="1250" cy="15" r="5" fill="#3f6b4f" stroke="#3f6b4f" stroke-width="1.5"/>
+          </g>
+          <!-- callouts -->
+          <g font-family="Inter" font-size="9.5" fill="#3a342c">
+            <text x="350" y="14" text-anchor="middle" font-weight="700" fill="#3f6b4f">峰 · 选题清晰</text>
+            <text x="550" y="9" text-anchor="middle" font-weight="700" fill="#3f6b4f">峰 · 钩子有 A/B</text>
+            <text x="750" y="100" text-anchor="middle" font-weight="700" fill="#d6532b">谷 · 缺口决策</text>
+            <text x="950" y="80" text-anchor="middle" font-weight="700" fill="#d6532b">谷 · 字幕错位</text>
+            <text x="1250" y="9" text-anchor="middle" font-weight="700" fill="#3f6b4f">峰 · 数据正向</text>
+          </g>
+        </svg>
+      </div>
+    </div>
+
+    <!-- Row: actor -->
+    <div class="map-row row-actor" style="grid-template-columns:120px repeat(13,1fr)">
+      <div class="row-label"><div class="l">用户行为/目标</div><div class="d">璐璐做什么</div></div>
+      <div class="cell">浏览简报 · 找今天的方向</div>
+      <div class="cell">点 IT 业务线 · 锁定亲子</div>
+      <div class="cell">浏览 6 张选题卡 · 看归因</div>
+      <div class="cell">点选题 #2 的「写脚本」</div>
+      <div class="cell">等待 · 看左侧透明日志</div>
+      <div class="cell">改钩子 · 比较 A/B 候选</div>
+      <div class="cell">点 → 找素材</div>
+      <div class="cell">看到硬缺口 · 决策替代</div>
+      <div class="cell">等待粗剪 · 看时间轴</div>
+      <div class="cell">在 Max 工程微调 23-25s</div>
+      <div class="cell">看合规 + 三平台文案</div>
+      <div class="cell">确认错峰时间 · 提交</div>
+      <div class="cell">早会复盘昨天那条</div>
+    </div>
+
+    <!-- Row: user input -->
+    <div class="map-row row-actor" style="grid-template-columns:120px repeat(13,1fr)">
+      <div class="row-label"><div class="l">用户说的话/输入</div><div class="d">自然语言 + 操作</div></div>
+      <div class="cell"><span class="quote">早</span></div>
+      <div class="cell"><span class="quote">先看意铁亲子</span></div>
+      <div class="cell">点击 / 滚动浏览</div>
+      <div class="cell">单击「写脚本」按钮</div>
+      <div class="cell">— (等待中)</div>
+      <div class="cell"><span class="quote">开头不够抓人,换个数据钩</span></div>
+      <div class="cell">点击「→ 找素材」</div>
+      <div class="cell"><span class="quote">替代里选 clip_2418</span></div>
+      <div class="cell">— (等待 smart_cut)</div>
+      <div class="cell">拖动时间轴 · 微调对齐</div>
+      <div class="cell"><span class="quote">三平台都发,黄金时段</span></div>
+      <div class="cell">点击 ✓ 确认排程</div>
+      <div class="cell"><span class="quote">昨天那条数据如何</span></div>
+    </div>
+
+    <!-- Row: frontend state -->
+    <div class="map-row row-actor" style="grid-template-columns:120px repeat(13,1fr)">
+      <div class="row-label"><div class="l">前端状态/UI</div><div class="d">看到什么组件</div></div>
+      <div class="cell"><span class="ui">Briefing</span><span class="ui">Pipeline·live</span><span class="ui">Activity</span></div>
+      <div class="cell"><span class="ui">Sidebar·D2 active</span><span class="ui">业务线 chip</span></div>
+      <div class="cell"><span class="ui">TopicCard ×6</span><span class="ui">归因 box</span><span class="ui">钩子建议</span></div>
+      <div class="cell"><span class="ui">Action btn</span><span class="ui">Toast·已传递</span></div>
+      <div class="cell"><span class="ui">Skeleton 5 段</span><span class="ui">日志侧栏</span><span class="ui">进度条</span></div>
+      <div class="cell"><span class="ui">SegmentEditor</span><span class="ui">A/B drawer</span><span class="ui">5 维评分</span></div>
+      <div class="cell"><span class="ui">Loading·全屏</span></div>
+      <div class="cell"><span class="ui">CoverageStrip</span><span class="ui">缺口·硬警示</span><span class="ui">Modal·决策</span></div>
+      <div class="cell"><span class="ui">Timeline·骨架</span><span class="ui">Status·smart_cut</span></div>
+      <div class="cell"><span class="ui">Max·iframe</span><span class="ui">Suggestion list</span></div>
+      <div class="cell"><span class="ui">Audit·6 项</span><span class="ui">CaptionTabs ×3</span></div>
+      <div class="cell"><span class="ui">Schedule</span><span class="ui">CancelWindow·30min</span></div>
+      <div class="cell"><span class="ui">Notification·D6</span><span class="ui">DataPanel</span></div>
+    </div>
+
+    <!-- Row: agent -->
+    <div class="map-row row-agent" style="grid-template-columns:120px repeat(13,1fr)">
+      <div class="row-label"><div class="l">Agent 行为</div><div class="d">意图 + 工具调用</div></div>
+      <div class="cell"><div class="intent">CRON · 02:00</div>D1+D2 后台编译</div>
+      <div class="cell"><div class="intent">I2.2 锚定</div><span class="tool">filter_by_biz</span></div>
+      <div class="cell"><div class="intent">I2.1 weekly_brief</div><span class="tool">get_topic_lb</span><span class="tool">trend</span><span class="tool">history</span><span class="tool">calendar</span></div>
+      <div class="cell"><div class="intent">router · slot_fill</div>0.94 confidence</div>
+      <div class="cell"><div class="intent">C2.1 → I3.1</div><span class="tool">knowledge_search</span><span class="tool">get_hooks</span><span class="tool">audit_script</span></div>
+      <div class="cell"><div class="intent">I3.4 multi_hook</div><span class="tool">gen_hooks·k=3</span></div>
+      <div class="cell"><div class="intent">C3.1 → I4.1</div><span class="tool">parse_script</span><span class="tool">recall</span><span class="tool">detect_gaps</span></div>
+      <div class="cell"><div class="intent">I4.6 similar</div><span class="tool">find_similar</span> top-5</div>
+      <div class="cell"><div class="intent">C5.1 step1</div><span class="tool">create_proj</span><span class="tool">smart_cut</span><span class="tool">gen_subtitle</span></div>
+      <div class="cell"><div class="intent">passive</div>仅观察 · 提建议</div>
+      <div class="cell"><div class="intent">C5.1 step2-3</div><span class="tool">audit_content</span><span class="tool">adapt_caption ×3</span></div>
+      <div class="cell"><div class="intent">I6.4 + I6.2</div><span class="tool">best_time</span><span class="tool">schedule_publish</span></div>
+      <div class="cell"><div class="intent">CRON +24h</div><span class="tool">fetch_metrics</span> · 触发归档</div>
+    </div>
+
+    <!-- Row: data flow -->
+    <div class="map-row row-data" style="grid-template-columns:120px repeat(13,1fr)">
+      <div class="row-label"><div class="l">数据流</div><div class="d">读 / 写</div></div>
+      <div class="cell"><b>读</b><span class="file">raw/viral_videos/*</span><b>写</b><span class="file">memory/daily/2026-04-26.md</span></div>
+      <div class="cell"><b>读</b><span class="file">memory/long/user_prefs.md</span></div>
+      <div class="cell"><b>读</b><span class="file">wiki/INDEX.md</span><span class="file">raw/rss_feeds/</span></div>
+      <div class="cell"><b>写</b><span class="file">memory/short/s_abc.json</span> +topic_id</div>
+      <div class="cell"><b>读</b><span class="file">wiki/scripts/45s_pov.md</span><span class="file">wiki/hooks/it_family.md</span><span class="file">wiki/cold_facts/it_trains.md</span></div>
+      <div class="cell"><b>写</b> script.alt_hooks ×3</div>
+      <div class="cell"><b>读</b><span class="file">raw/clips/it/*</span> 索引</div>
+      <div class="cell"><b>读</b> embeddings <b>写</b> chosen_alts</div>
+      <div class="cell"><b>调</b> Max API <b>写</b> max_proj_a8c12f</div>
+      <div class="cell"><b>读/写</b> max 工程 (Max 内部)</div>
+      <div class="cell"><b>读</b><span class="file">skills/publish/</span><b>写</b> caption_drafts</div>
+      <div class="cell"><b>写</b> publish_jobs ×3 (DB)</div>
+      <div class="cell"><b>写</b><span class="file">wiki/hooks/+hk_023</span> ↑ refs</div>
+    </div>
+
+    <!-- Row: time baseline -->
+    <div class="map-row" style="grid-template-columns:120px repeat(13,1fr);background:#fff">
+      <div class="row-label"><div class="l">耗时基线</div><div class="d">P50 / P95</div></div>
+      <div class="cell"><div class="kpi"><span>P50</span><b>—</b></div><div class="kpi"><span>后台</span><b>02:00</b></div></div>
+      <div class="cell"><div class="kpi"><span>P50</span><b>0.4s</b></div></div>
+      <div class="cell"><div class="kpi"><span>P50</span><b>1.8s</b></div><div class="kpi"><span>P95</span><b>3.6s</b></div></div>
+      <div class="cell"><div class="kpi"><span>P50</span><b>0.2s</b></div></div>
+      <div class="cell"><div class="kpi"><span>P50</span><b>1:22</b></div><div class="kpi"><span>P95</span><b>2:30</b></div></div>
+      <div class="cell"><div class="kpi"><span>P50</span><b>0:32</b></div></div>
+      <div class="cell"><div class="kpi"><span>P50</span><b>4.6s</b></div><div class="kpi"><span>P95</span><b>9s</b></div></div>
+      <div class="cell"><div class="kpi"><span>P50</span><b>—</b></div></div>
+      <div class="cell"><div class="kpi"><span>P50</span><b>4:30</b></div><div class="kpi"><span>P95</span><b>7:00</b></div></div>
+      <div class="cell"><div class="kpi"><span>用户</span><b>≈4min</b></div></div>
+      <div class="cell"><div class="kpi"><span>P50</span><b>0:48</b></div></div>
+      <div class="cell"><div class="kpi"><span>P50</span><b>0.3s</b></div></div>
+      <div class="cell"><div class="kpi"><span>触发</span><b>+24h</b></div></div>
+    </div>
+
+    <!-- Row: pain -->
+    <div class="map-row row-pain" style="grid-template-columns:120px repeat(13,1fr)">
+      <div class="row-label"><div class="l">痛点</div><div class="d">用户感知到的问题</div></div>
+      <div class="cell"><div class="pain">信号过多 · 不知道先看哪个</div></div>
+      <div class="cell"><div class="pain">业务线切换路径深</div></div>
+      <div class="cell"><div class="pain">归因文字太长 · 看不完</div></div>
+      <div class="cell"><div class="pain">不确定按钮触发什么链路</div></div>
+      <div class="cell"><div class="pain">等待 1 分多钟 · 焦虑</div></div>
+      <div class="cell"><div class="pain">A/B 钩子没法听到口语化效果</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="pain"><b>情绪低点</b> · 替代镜头不合意,继续还是补采?</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="pain"><b>情绪低点</b> · 字幕与口播错位 0.3s</div></div>
+      <div class="cell"><div class="pain">三平台文案差异不直观</div></div>
+      <div class="cell"></div>
+      <div class="cell"></div>
+    </div>
+
+    <!-- Row: opportunity -->
+    <div class="map-row row-opp" style="grid-template-columns:120px repeat(13,1fr)">
+      <div class="row-label"><div class="l">机会点 / 改进</div><div class="d">优先级 P0/P1</div></div>
+      <div class="cell"><div class="opp"><b>P0</b> 简报顶置 1 个推荐项 · "先做这个"</div></div>
+      <div class="cell"><div class="opp"><b>P1</b> ⌘K 快捷切换业务线</div></div>
+      <div class="cell"><div class="opp"><b>P1</b> 归因折叠 · 仅露 1 行核心</div></div>
+      <div class="cell"><div class="opp"><b>P2</b> 按钮上 hover 透出意图链路</div></div>
+      <div class="cell"><div class="opp"><b>P0</b> 流式输出 · 看见 Agent 在写</div></div>
+      <div class="cell"><div class="opp"><b>P1</b> 加 TTS 试听 · 一键换 5 个钩</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="opp"><b>P0</b> 缺口决策三键:补采/替代/降级 · 后悔可回</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="opp"><b>P0</b> 自动检测口播-字幕偏差并提示</div></div>
+      <div class="cell"><div class="opp"><b>P1</b> 三平台 diff 视图 · 高亮差异</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="opp"><b>P2</b> 触达短信加情感化 · 推回 D1 仿写</div></div>
+    </div>
+
+    <!-- Row: KPI -->
+    <div class="map-row" style="grid-template-columns:120px repeat(13,1fr);background:#fff">
+      <div class="row-label"><div class="l">成功指标</div><div class="d">怎么算"做对了"</div></div>
+      <div class="cell"><div class="kpi"><span>简报打开率</span><b>≥80%</b></div></div>
+      <div class="cell"><div class="kpi"><span>路径深度</span><b>≤2 步</b></div></div>
+      <div class="cell"><div class="kpi"><span>归因可信度</span><b>≥7/10</b></div></div>
+      <div class="cell"><div class="kpi"><span>意图正确率</span><b>≥0.92</b></div></div>
+      <div class="cell"><div class="kpi"><span>首版采用率</span><b>≥40%</b></div></div>
+      <div class="cell"><div class="kpi"><span>钩子 A/B</span><b>≥1 次/条</b></div></div>
+      <div class="cell"><div class="kpi"><span>覆盖率</span><b>≥80%</b></div></div>
+      <div class="cell"><div class="kpi"><span>替代采用率</span><b>≥50%</b></div></div>
+      <div class="cell"><div class="kpi"><span>粗剪可用率</span><b>≥70%</b></div></div>
+      <div class="cell"><div class="kpi"><span>用户编辑量</span><b>≤3 处</b></div></div>
+      <div class="cell"><div class="kpi"><span>合规通过</span><b>≥95%</b></div></div>
+      <div class="cell"><div class="kpi"><span>排程成功</span><b>≥99%</b></div></div>
+      <div class="cell"><div class="kpi"><span>归档延迟</span><b>≤30min</b></div></div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================
+     PER-DOMAIN reusable component (HTML written manually for each)
+     ============================================================ -->
+
+<!-- D1 -->
+<section id="d1">
+  <div class="sec-head">
+    <div class="num">F02 · D1 DETAIL</div>
+    <div class="ttl" style="color:var(--d1)">D1 · 爆款抓取域</div>
+    <div class="sub">7 个意图 · 4 个工具 · 2 类入口(用户主动 / 后台 CRON)。下方矩阵聚焦最高频意图 I1.2「找仿写」与 I1.6「单条归因」。</div>
+  </div>
+  <div class="dm-strip">
+    <div class="dot" style="background:var(--d1)"></div>
+    <div class="id" style="color:var(--d1)">D1 · viral_agent</div>
+    <div class="nm">爆款抓取</div>
+    <div class="desc">已经火起来的视频 → 找仿写、识别趋势、归因</div>
+    <div class="meta"><span>意图 7</span><span>工具 4</span><span>P50 3.2s</span><span>主入口 2</span></div>
+  </div>
+
+  <div class="map">
+    <div class="map-stages" style="grid-template-columns:120px repeat(7,1fr)">
+      <div class="stage-cell" style="background:var(--d1);color:#fff"><div class="n">D1 · 7 意图</div><div class="t" style="color:#fff">行动序列</div></div>
+      <div class="stage-cell"><div class="n">I1.1</div><div class="t">按时间+业务线抓取</div><div class="s">CRON / 主动</div></div>
+      <div class="stage-cell"><div class="n">I1.2</div><div class="t">仿写候选</div><div class="s">+脚本质量</div></div>
+      <div class="stage-cell"><div class="n">I1.3</div><div class="t">趋势主题聚类</div><div class="s">+词云</div></div>
+      <div class="stage-cell"><div class="n">I1.4</div><div class="t">博主爆款扫描</div><div class="s">关注列表</div></div>
+      <div class="stage-cell"><div class="n">I1.5</div><div class="t">钩子库挖掘</div><div class="s">高完播开头</div></div>
+      <div class="stage-cell"><div class="n">I1.6</div><div class="t">单条归因</div><div class="s">为什么火</div></div>
+      <div class="stage-cell"><div class="n">I1.7</div><div class="t">批量打标</div><div class="s">embedding</div></div>
+    </div>
+
+    <div class="map-row row-actor" style="grid-template-columns:120px repeat(7,1fr)">
+      <div class="row-label"><div class="l">用户输入</div><div class="d">自然语言 / 操作</div></div>
+      <div class="cell"><span class="quote">最近 7 天意铁的爆款</span></div>
+      <div class="cell"><span class="quote">3 条能仿写的</span></div>
+      <div class="cell"><span class="quote">最近火车类什么在火</span></div>
+      <div class="cell"><span class="quote">@eurail_life 的爆款</span></div>
+      <div class="cell"><span class="quote">10 条高完播率开头</span></div>
+      <div class="cell"><span class="quote">这条为什么火</span> · 拖入</div>
+      <div class="cell">侧栏「待打标」红点</div>
+    </div>
+
+    <div class="map-row row-actor" style="grid-template-columns:120px repeat(7,1fr)">
+      <div class="row-label"><div class="l">前端状态/UI</div><div class="d">主要组件</div></div>
+      <div class="cell"><span class="ui">FilterRail</span><span class="ui">VideoGrid</span><span class="ui">DateRange</span></div>
+      <div class="cell"><span class="ui">RewriteCard ×3</span><span class="ui">q-score badge</span></div>
+      <div class="cell"><span class="ui">ClusterMap</span><span class="ui">WordCloud</span></div>
+      <div class="cell"><span class="ui">CreatorGrid</span></div>
+      <div class="cell"><span class="ui">HookList</span><span class="ui">CompletionMetric</span></div>
+      <div class="cell"><span class="ui">AttribCard</span><span class="ui">Annotated 0-3s</span></div>
+      <div class="cell"><span class="ui">BatchProgress</span><span class="ui">Toast 完成</span></div>
+    </div>
+
+    <div class="map-row row-agent" style="grid-template-columns:120px repeat(7,1fr)">
+      <div class="row-label"><div class="l">Agent 行为</div><div class="d">意图 + 工具</div></div>
+      <div class="cell"><div class="intent">I1.1</div><span class="tool">get_viral_videos</span></div>
+      <div class="cell"><div class="intent">I1.2</div><span class="tool">extract_video_script</span><span class="tool">q-score</span></div>
+      <div class="cell"><div class="intent">I1.3</div><span class="tool">cluster_topics</span></div>
+      <div class="cell"><div class="intent">I1.4</div><span class="tool">scan_creator</span></div>
+      <div class="cell"><div class="intent">I1.5</div><span class="tool">extract_hook</span></div>
+      <div class="cell"><div class="intent">I1.6</div><span class="tool">attribute_video</span></div>
+      <div class="cell"><div class="intent">I1.7</div><span class="tool">tag_videos_batch</span></div>
+    </div>
+
+    <div class="map-row row-data" style="grid-template-columns:120px repeat(7,1fr)">
+      <div class="row-label"><div class="l">数据流</div><div class="d">读/写</div></div>
+      <div class="cell"><b>读</b> 平台 API <b>写</b><span class="file">raw/viral_videos/*.json</span></div>
+      <div class="cell"><b>读</b> 上一步 <b>写</b> q_score 字段</div>
+      <div class="cell"><b>写</b><span class="file">wiki/topics/clusters_w17.md</span></div>
+      <div class="cell"><b>写</b><span class="file">memory/long/creator_watch.md</span></div>
+      <div class="cell"><b>写</b><span class="file">wiki/hooks/+</span></div>
+      <div class="cell"><b>写</b> attribution_report</div>
+      <div class="cell"><b>写</b> 全表 tags 列</div>
+    </div>
+
+    <div class="map-row" style="grid-template-columns:120px repeat(7,1fr);background:#fff">
+      <div class="row-label"><div class="l">耗时</div><div class="d">P50/P95</div></div>
+      <div class="cell"><div class="kpi"><span>P50</span><b>3.2s</b></div></div>
+      <div class="cell"><div class="kpi"><span>P50</span><b>42s</b></div><div class="kpi"><span>P95</span><b>1:30</b></div></div>
+      <div class="cell"><div class="kpi"><span>P50</span><b>8s</b></div></div>
+      <div class="cell"><div class="kpi"><span>P50</span><b>4s</b></div></div>
+      <div class="cell"><div class="kpi"><span>P50</span><b>1:10</b></div></div>
+      <div class="cell"><div class="kpi"><span>P50</span><b>6s</b></div></div>
+      <div class="cell"><div class="kpi"><span>异步</span><b>3-8min</b></div></div>
+    </div>
+
+    <div class="map-row row-pain" style="grid-template-columns:120px repeat(7,1fr)">
+      <div class="row-label"><div class="l">痛点</div><div class="d">最近 30d 反馈</div></div>
+      <div class="cell"><div class="pain">抓到 500 条不知道哪几条值得看</div></div>
+      <div class="cell"><div class="pain">q-score 怎么算的不透明</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="pain">博主关注列表手动添加,没批量</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="pain">归因结论模糊 · 缺乏可操作</div></div>
+      <div class="cell"><div class="pain">长任务无进度感</div></div>
+    </div>
+
+    <div class="map-row row-opp" style="grid-template-columns:120px repeat(7,1fr)">
+      <div class="row-label"><div class="l">机会点</div><div class="d">P0/P1/P2</div></div>
+      <div class="cell"><div class="opp"><b>P0</b> 顶部「今日 3 条最值得看」</div></div>
+      <div class="cell"><div class="opp"><b>P1</b> q-score hover 显示拆解</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="opp"><b>P2</b> 从聚类一键加入关注</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="opp"><b>P0</b> 归因结论 → 推荐 3 个仿写动作</div></div>
+      <div class="cell"><div class="opp"><b>P1</b> 后台任务可断点 · push 通知</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- D2 -->
+<section id="d2">
+  <div class="sec-head">
+    <div class="num">F03 · D2 DETAIL</div>
+    <div class="ttl" style="color:var(--d2)">D2 · 选题洞察域</div>
+    <div class="sub">还没火之前主动发现选题。最高频路径:I2.1 周报 → C2.1 直跳脚本。归因卡是这个域的灵魂。</div>
+  </div>
+  <div class="dm-strip">
+    <div class="dot" style="background:var(--d2)"></div>
+    <div class="id" style="color:var(--d2)">D2 · topic_agent</div>
+    <div class="nm">选题洞察</div>
+    <div class="desc">主动发现值得做的选题 · 4 维信号融合</div>
+    <div class="meta"><span>意图 7</span><span>工具 5</span><span>P50 1.8s</span><span>核心信号 4</span></div>
+  </div>
+
+  <div class="map">
+    <div class="map-stages" style="grid-template-columns:120px repeat(7,1fr)">
+      <div class="stage-cell" style="background:var(--d2);color:#fff"><div class="n">D2 · 7 意图</div><div class="t" style="color:#fff">行动序列</div></div>
+      <div class="stage-cell"><div class="n">I2.1</div><div class="t">本周可做</div></div>
+      <div class="stage-cell"><div class="n">I2.2</div><div class="t">业务线锚定</div></div>
+      <div class="stage-cell"><div class="n">I2.3</div><div class="t">上升关键词</div></div>
+      <div class="stage-cell"><div class="n">I2.4</div><div class="t">博主选题</div></div>
+      <div class="stage-cell"><div class="n">I2.5</div><div class="t">营销日历</div></div>
+      <div class="stage-cell"><div class="n">I2.6</div><div class="t">选题查重</div></div>
+      <div class="stage-cell"><div class="n">I2.7</div><div class="t">本地化迁移</div></div>
+    </div>
+
+    <div class="map-row row-actor" style="grid-template-columns:120px repeat(7,1fr)">
+      <div class="row-label"><div class="l">用户输入</div><div class="d"></div></div>
+      <div class="cell"><span class="quote">本周可做的选题</span></div>
+      <div class="cell"><span class="quote">罗马-那不勒斯下周做啥</span></div>
+      <div class="cell"><span class="quote">欧铁相关什么词在涨</span></div>
+      <div class="cell"><span class="quote">关注的博主在做啥</span></div>
+      <div class="cell"><span class="quote">5 月黄金周提前准备</span></div>
+      <div class="cell"><span class="quote">这个我们做过吗</span></div>
+      <div class="cell"><span class="quote">英铁选题迁到意铁</span></div>
+    </div>
+
+    <div class="map-row row-actor" style="grid-template-columns:120px repeat(7,1fr)">
+      <div class="row-label"><div class="l">前端状态/UI</div><div class="d"></div></div>
+      <div class="cell"><span class="ui">SignalsRow×4</span><span class="ui">TopicGrid×6</span><span class="ui">FreshScore</span></div>
+      <div class="cell"><span class="ui">RouteSelector</span><span class="ui">TimelinePeek</span></div>
+      <div class="cell"><span class="ui">TrendChart</span><span class="ui">RisingList</span></div>
+      <div class="cell"><span class="ui">CreatorBoard</span></div>
+      <div class="cell"><span class="ui">CalendarView</span><span class="ui">EventCard</span></div>
+      <div class="cell"><span class="ui">DupRadar</span></div>
+      <div class="cell"><span class="ui">CrossBizModal</span></div>
+    </div>
+
+    <div class="map-row row-agent" style="grid-template-columns:120px repeat(7,1fr)">
+      <div class="row-label"><div class="l">Agent 行为</div><div class="d"></div></div>
+      <div class="cell"><div class="intent">I2.1</div><span class="tool">get_topic_lb</span><span class="tool">trend</span><span class="tool">history</span><span class="tool">calendar</span></div>
+      <div class="cell"><div class="intent">I2.2</div><span class="tool">filter_by_route</span></div>
+      <div class="cell"><div class="intent">I2.3</div><span class="tool">search_keyword_trend</span></div>
+      <div class="cell"><div class="intent">I2.4</div><span class="tool">scan_creator</span></div>
+      <div class="cell"><div class="intent">I2.5</div><span class="tool">get_marketing_calendar</span></div>
+      <div class="cell"><div class="intent">I2.6</div><span class="tool">query_topic_history</span></div>
+      <div class="cell"><div class="intent">I2.7</div><span class="tool">migrate_topic</span></div>
+    </div>
+
+    <div class="map-row row-data" style="grid-template-columns:120px repeat(7,1fr)">
+      <div class="row-label"><div class="l">数据流</div><div class="d"></div></div>
+      <div class="cell"><b>读</b><span class="file">wiki/topics/</span><span class="file">memory/daily/</span><span class="file">memory/long/calendar</span></div>
+      <div class="cell"><b>读</b> 路线知识库</div>
+      <div class="cell"><b>读</b> 搜索 API</div>
+      <div class="cell"><b>读</b> creator_watch.md</div>
+      <div class="cell"><b>读</b> calendar.md</div>
+      <div class="cell"><b>读</b> 历史发布表</div>
+      <div class="cell"><b>读</b> 跨业务线脚本表</div>
+    </div>
+
+    <div class="map-row row-pain" style="grid-template-columns:120px repeat(7,1fr)">
+      <div class="row-label"><div class="l">痛点</div></div>
+      <div class="cell"><div class="pain">6 张选题卡看哪个先?</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="pain">关键词为什么涨没解释</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="pain">营销日历提前量不一致</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="pain">迁移后失去原文化语境</div></div>
+    </div>
+
+    <div class="map-row row-opp" style="grid-template-columns:120px repeat(7,1fr)">
+      <div class="row-label"><div class="l">机会点</div></div>
+      <div class="cell"><div class="opp"><b>P0</b> Fresh-score 排序 + P0 标识</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="opp"><b>P1</b> 一句话归因 + 数据来源链接</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="opp"><b>P0</b> 倒推所需提前量 · 强提醒</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="opp"><b>P1</b> 文化锚点检查清单</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- D3 -->
+<section id="d3">
+  <div class="sec-head">
+    <div class="num">F04 · D3 DETAIL</div>
+    <div class="ttl" style="color:var(--d3)">D3 · 脚本创作域</div>
+    <div class="sub">7 意图 · 段落级编辑 + A/B 钩子。最高频:I3.1 写脚本、I3.4 多钩子候选、I3.3 局部迭代。</div>
+  </div>
+  <div class="dm-strip">
+    <div class="dot" style="background:var(--d3)"></div>
+    <div class="id" style="color:var(--d3)">D3 · script_agent</div>
+    <div class="nm">脚本创作</div>
+    <div class="desc">灵感/参考/口语 → 可拍可剪结构化脚本</div>
+    <div class="meta"><span>意图 7</span><span>工具 6</span><span>P50 1:22</span><span>5 维评分</span></div>
+  </div>
+
+  <div class="map">
+    <div class="map-stages" style="grid-template-columns:120px repeat(7,1fr)">
+      <div class="stage-cell" style="background:var(--d3);color:#fff"><div class="n">D3 · 7 意图</div><div class="t" style="color:#fff">行动序列</div></div>
+      <div class="stage-cell"><div class="n">I3.1</div><div class="t">完整写脚本</div></div>
+      <div class="stage-cell"><div class="n">I3.2</div><div class="t">仿写本地化</div></div>
+      <div class="stage-cell"><div class="n">I3.3</div><div class="t">局部迭代</div></div>
+      <div class="stage-cell"><div class="n">I3.4</div><div class="t">多钩子候选</div></div>
+      <div class="stage-cell"><div class="n">I3.5</div><div class="t">口语转脚本</div></div>
+      <div class="stage-cell"><div class="n">I3.6</div><div class="t">脚本预审</div></div>
+      <div class="stage-cell"><div class="n">I3.7</div><div class="t">多账号风格</div></div>
+    </div>
+
+    <div class="map-row row-actor" style="grid-template-columns:120px repeat(7,1fr)">
+      <div class="row-label"><div class="l">用户输入</div><div class="d"></div></div>
+      <div class="cell"><span class="quote">写一条 45s 意铁亲子</span></div>
+      <div class="cell"><span class="quote">仿这条,换成英铁</span></div>
+      <div class="cell"><span class="quote">开头不够抓人,改一下</span></div>
+      <div class="cell"><span class="quote">5 个不同风格开头</span></div>
+      <div class="cell">拖入录音文件</div>
+      <div class="cell"><span class="quote">这个能过审吗</span></div>
+      <div class="cell"><span class="quote">三个账号都要发</span></div>
+    </div>
+
+    <div class="map-row row-actor" style="grid-template-columns:120px repeat(7,1fr)">
+      <div class="row-label"><div class="l">前端状态/UI</div><div class="d"></div></div>
+      <div class="cell"><span class="ui">SegmentEditor×5</span><span class="ui">5 维评分</span><span class="ui">引用 chip</span></div>
+      <div class="cell"><span class="ui">DiffView</span><span class="ui">CulturalNote</span></div>
+      <div class="cell"><span class="ui">SegmentEdit</span><span class="ui">RewriteBtn</span></div>
+      <div class="cell"><span class="ui">HookCarousel</span><span class="ui">TTS 试听</span></div>
+      <div class="cell"><span class="ui">TranscriptPanel</span><span class="ui">高亮原句</span></div>
+      <div class="cell"><span class="ui">AuditCard</span><span class="ui">Risk badges</span></div>
+      <div class="cell"><span class="ui">AccountTabs×3</span></div>
+    </div>
+
+    <div class="map-row row-agent" style="grid-template-columns:120px repeat(7,1fr)">
+      <div class="row-label"><div class="l">Agent 行为</div><div class="d"></div></div>
+      <div class="cell"><div class="intent">I3.1</div><span class="tool">knowledge_search</span><span class="tool">get_hooks</span><span class="tool">audit_script</span></div>
+      <div class="cell"><div class="intent">I3.2</div><span class="tool">localize</span></div>
+      <div class="cell"><div class="intent">I3.3</div><span class="tool">rewrite_segment</span></div>
+      <div class="cell"><div class="intent">I3.4</div><span class="tool">gen_hooks·k=5</span></div>
+      <div class="cell"><div class="intent">I3.5</div><span class="tool">transcribe</span><span class="tool">struct_script</span></div>
+      <div class="cell"><div class="intent">I3.6</div><span class="tool">audit_script·strict</span></div>
+      <div class="cell"><div class="intent">I3.7</div><span class="tool">restyle_for_account</span></div>
+    </div>
+
+    <div class="map-row row-data" style="grid-template-columns:120px repeat(7,1fr)">
+      <div class="row-label"><div class="l">数据流</div><div class="d"></div></div>
+      <div class="cell"><b>读</b><span class="file">wiki/scripts/</span><span class="file">wiki/hooks/</span><span class="file">wiki/cold_facts/</span></div>
+      <div class="cell"><b>读</b> 跨业务线 wiki</div>
+      <div class="cell"><b>写</b> segment.alt</div>
+      <div class="cell"><b>写</b> hooks_drafts</div>
+      <div class="cell"><b>读</b> uploads/audio/</div>
+      <div class="cell"><b>读</b><span class="file">skills/audit/</span></div>
+      <div class="cell"><b>读</b> account_styles.md</div>
+    </div>
+
+    <div class="map-row row-pain" style="grid-template-columns:120px repeat(7,1fr)">
+      <div class="row-label"><div class="l">痛点</div></div>
+      <div class="cell"><div class="pain">首次生成不够"我"</div></div>
+      <div class="cell"><div class="pain">本地化失去原梗</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="pain">5 个钩子风格趋同</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="pain">驳回理由不具操作性</div></div>
+      <div class="cell"></div>
+    </div>
+
+    <div class="map-row row-opp" style="grid-template-columns:120px repeat(7,1fr)">
+      <div class="row-label"><div class="l">机会点</div></div>
+      <div class="cell"><div class="opp"><b>P0</b> 学习账号过去 10 条风格 · 个性化</div></div>
+      <div class="cell"><div class="opp"><b>P1</b> 文化对照表 + 替代梗推荐</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="opp"><b>P0</b> 强制 5 类钩子(数据/反差/疑问/故事/共鸣)</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="opp"><b>P0</b> 驳回 → 改写建议直接挂在段落</div></div>
+      <div class="cell"></div>
+    </div>
+  </div>
+</section>
+
+<!-- D4 -->
+<section id="d4">
+  <div class="sec-head">
+    <div class="num">F05 · D4 DETAIL</div>
+    <div class="ttl" style="color:var(--d4)">D4 · 素材管理域</div>
+    <div class="sub">6 意图 · 文件系统驱动 · 缺口检测是这个域的核心价值。</div>
+  </div>
+  <div class="dm-strip">
+    <div class="dot" style="background:var(--d4)"></div>
+    <div class="id" style="color:var(--d4)">D4 · material_agent</div>
+    <div class="nm">素材管理</div>
+    <div class="desc">按脚本召回 / 缺口检测 / 入库打标</div>
+    <div class="meta"><span>意图 6</span><span>工具 5</span><span>P50 4.6s</span><span>14,328 clips</span></div>
+  </div>
+
+  <div class="map">
+    <div class="map-stages" style="grid-template-columns:120px repeat(6,1fr)">
+      <div class="stage-cell" style="background:var(--d4);color:#fff"><div class="n">D4 · 6 意图</div><div class="t" style="color:#fff">行动序列</div></div>
+      <div class="stage-cell"><div class="n">I4.1</div><div class="t">脚本召回</div></div>
+      <div class="stage-cell"><div class="n">I4.2</div><div class="t">语义搜索</div></div>
+      <div class="stage-cell"><div class="n">I4.3</div><div class="t">对象/地点</div></div>
+      <div class="stage-cell"><div class="n">I4.4</div><div class="t">缺口检测</div></div>
+      <div class="stage-cell"><div class="n">I4.5</div><div class="t">入库打标</div></div>
+      <div class="stage-cell"><div class="n">I4.6</div><div class="t">相似召回</div></div>
+    </div>
+
+    <div class="map-row row-actor" style="grid-template-columns:120px repeat(6,1fr)">
+      <div class="row-label"><div class="l">用户输入</div><div class="d"></div></div>
+      <div class="cell">点「→ 找素材」</div>
+      <div class="cell"><span class="quote">夜班火车进站镜头</span></div>
+      <div class="cell"><span class="quote">米兰中央车站</span></div>
+      <div class="cell">自动触发(随召回)</div>
+      <div class="cell">拖入 12 条新素材</div>
+      <div class="cell">右键 · "找类似"</div>
+    </div>
+
+    <div class="map-row row-actor" style="grid-template-columns:120px repeat(6,1fr)">
+      <div class="row-label"><div class="l">前端状态/UI</div><div class="d"></div></div>
+      <div class="cell"><span class="ui">CoverageStrip</span><span class="ui">ClipGrid</span><span class="ui">MatchScore</span></div>
+      <div class="cell"><span class="ui">SearchBar</span><span class="ui">EmbVisualizer</span></div>
+      <div class="cell"><span class="ui">FacetFilter</span></div>
+      <div class="cell"><span class="ui">GapModal</span><span class="ui">3 决策按钮</span></div>
+      <div class="cell"><span class="ui">UploadDrawer</span><span class="ui">AutoTag prog</span></div>
+      <div class="cell"><span class="ui">SimilarRail</span></div>
+    </div>
+
+    <div class="map-row row-agent" style="grid-template-columns:120px repeat(6,1fr)">
+      <div class="row-label"><div class="l">Agent 行为</div><div class="d"></div></div>
+      <div class="cell"><div class="intent">I4.1</div><span class="tool">parse_script</span><span class="tool">recall_materials</span></div>
+      <div class="cell"><div class="intent">I4.2</div><span class="tool">embedding_search</span></div>
+      <div class="cell"><div class="intent">I4.3</div><span class="tool">facet_query</span></div>
+      <div class="cell"><div class="intent">I4.4</div><span class="tool">detect_gaps</span></div>
+      <div class="cell"><div class="intent">I4.5</div><span class="tool">ingest+tag</span><span class="tool">check_compliance</span></div>
+      <div class="cell"><div class="intent">I4.6</div><span class="tool">find_similar</span></div>
+    </div>
+
+    <div class="map-row row-data" style="grid-template-columns:120px repeat(6,1fr)">
+      <div class="row-label"><div class="l">数据流</div><div class="d"></div></div>
+      <div class="cell"><b>读</b><span class="file">raw/clips/</span><span class="file">embeddings/</span></div>
+      <div class="cell"><b>读</b> 全库 emb</div>
+      <div class="cell"><b>读</b> tags 索引</div>
+      <div class="cell"><b>读</b> coverage 模型</div>
+      <div class="cell"><b>写</b><span class="file">raw/clips/+</span> emb+tags</div>
+      <div class="cell"><b>读</b> emb top-k</div>
+    </div>
+
+    <div class="map-row row-pain" style="grid-template-columns:120px repeat(6,1fr)">
+      <div class="row-label"><div class="l">痛点</div></div>
+      <div class="cell"><div class="pain">召回 top-5 排序不稳</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="pain">facet 选项过多</div></div>
+      <div class="cell"><div class="pain">硬缺口仅提示,缺补救路径</div></div>
+      <div class="cell"><div class="pain">自动标签覆盖率低</div></div>
+      <div class="cell"></div>
+    </div>
+
+    <div class="map-row row-opp" style="grid-template-columns:120px repeat(6,1fr)">
+      <div class="row-label"><div class="l">机会点</div></div>
+      <div class="cell"><div class="opp"><b>P0</b> 召回结果显示「为什么是它」</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="opp"><b>P2</b> facet 自动收敛</div></div>
+      <div class="cell"><div class="opp"><b>P0</b> 缺口三键:补采 list / 替代 / 删段</div></div>
+      <div class="cell"><div class="opp"><b>P1</b> 入库后预生成 5 种用法说明</div></div>
+      <div class="cell"></div>
+    </div>
+  </div>
+</section>
+
+<!-- D5 -->
+<section id="d5">
+  <div class="sec-head">
+    <div class="num">F06 · D5 DETAIL</div>
+    <div class="ttl" style="color:var(--d5)">D5 · 剪辑生产域</div>
+    <div class="sub">6 意图 · 智能粗剪是核心。Agent 主导生产,用户在 Max 工程做最后微调。</div>
+  </div>
+  <div class="dm-strip">
+    <div class="dot" style="background:var(--d5)"></div>
+    <div class="id" style="color:var(--d5)">D5 · edit_agent</div>
+    <div class="nm">剪辑生产</div>
+    <div class="desc">脚本+素材→成片+字幕+BGM+多比例</div>
+    <div class="meta"><span>意图 6</span><span>工具 7</span><span>P50 4:30</span><span>多比例 3</span></div>
+  </div>
+
+  <div class="map">
+    <div class="map-stages" style="grid-template-columns:120px repeat(6,1fr)">
+      <div class="stage-cell" style="background:var(--d5);color:#fff"><div class="n">D5 · 6 意图</div><div class="t" style="color:#fff">行动序列</div></div>
+      <div class="stage-cell"><div class="n">I5.1</div><div class="t">自动粗剪</div></div>
+      <div class="stage-cell"><div class="n">I5.2</div><div class="t">加字幕</div></div>
+      <div class="stage-cell"><div class="n">I5.3</div><div class="t">TTS 配音</div></div>
+      <div class="stage-cell"><div class="n">I5.4</div><div class="t">封面候选</div></div>
+      <div class="stage-cell"><div class="n">I5.5</div><div class="t">多比例</div></div>
+      <div class="stage-cell"><div class="n">I5.6</div><div class="t">节奏优化</div></div>
+    </div>
+
+    <div class="map-row row-actor" style="grid-template-columns:120px repeat(6,1fr)">
+      <div class="row-label"><div class="l">用户输入</div><div class="d"></div></div>
+      <div class="cell">自动 / <span class="quote">按脚本自动剪</span></div>
+      <div class="cell">默认开启 · 可关</div>
+      <div class="cell"><span class="quote">AI 配个音</span></div>
+      <div class="cell"><span class="quote">3 个封面候选</span></div>
+      <div class="cell"><span class="quote">9:16 转 1:1</span></div>
+      <div class="cell"><span class="quote">剪掉口癖和停顿</span></div>
+    </div>
+
+    <div class="map-row row-actor" style="grid-template-columns:120px repeat(6,1fr)">
+      <div class="row-label"><div class="l">前端状态/UI</div><div class="d"></div></div>
+      <div class="cell"><span class="ui">Timeline×4 tracks</span><span class="ui">PreviewMobile</span></div>
+      <div class="cell"><span class="ui">SubtitleTrack</span><span class="ui">BurnInToggle</span></div>
+      <div class="cell"><span class="ui">VoicePicker</span><span class="ui">WaveCompare</span></div>
+      <div class="cell"><span class="ui">CoverGrid×3</span></div>
+      <div class="cell"><span class="ui">RatioSwitcher</span><span class="ui">CropPreview</span></div>
+      <div class="cell"><span class="ui">PaceMarker</span></div>
+    </div>
+
+    <div class="map-row row-agent" style="grid-template-columns:120px repeat(6,1fr)">
+      <div class="row-label"><div class="l">Agent 行为</div><div class="d"></div></div>
+      <div class="cell"><div class="intent">I5.1</div><span class="tool">create_proj</span><span class="tool">smart_cut</span></div>
+      <div class="cell"><div class="intent">I5.2</div><span class="tool">gen_subtitle</span><span class="tool">align_check</span></div>
+      <div class="cell"><div class="intent">I5.3</div><span class="tool">tts</span></div>
+      <div class="cell"><div class="intent">I5.4</div><span class="tool">extract_keyframe</span></div>
+      <div class="cell"><div class="intent">I5.5</div><span class="tool">reframe_smart</span></div>
+      <div class="cell"><div class="intent">I5.6</div><span class="tool">remove_filler</span></div>
+    </div>
+
+    <div class="map-row row-data" style="grid-template-columns:120px repeat(6,1fr)">
+      <div class="row-label"><div class="l">数据流</div><div class="d"></div></div>
+      <div class="cell">调 Max API <b>写</b> max_proj_*</div>
+      <div class="cell"><b>写</b> .srt/.ass</div>
+      <div class="cell"><b>写</b> voiceover.wav</div>
+      <div class="cell"><b>写</b> covers/*.png</div>
+      <div class="cell"><b>写</b> 9_16/1_1/16_9</div>
+      <div class="cell">原始保留</div>
+    </div>
+
+    <div class="map-row row-pain" style="grid-template-columns:120px repeat(6,1fr)">
+      <div class="row-label"><div class="l">痛点</div></div>
+      <div class="cell"><div class="pain">粗剪结果与脑中想象有差</div></div>
+      <div class="cell"><div class="pain">字幕错位需要重对齐</div></div>
+      <div class="cell"><div class="pain">TTS 不像本人</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="pain">自动构图常切到关键主体外</div></div>
+      <div class="cell"></div>
+    </div>
+
+    <div class="map-row row-opp" style="grid-template-columns:120px repeat(6,1fr)">
+      <div class="row-label"><div class="l">机会点</div></div>
+      <div class="cell"><div class="opp"><b>P0</b> 粗剪标可用率 + 待人工区段</div></div>
+      <div class="cell"><div class="opp"><b>P0</b> 偏差 ≥0.2s 自动标记 + 一键修正</div></div>
+      <div class="cell"><div class="opp"><b>P1</b> 用户音库 · 30s 训练</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="opp"><b>P0</b> 主体识别 + 锁定不允许切</div></div>
+      <div class="cell"></div>
+    </div>
+  </div>
+</section>
+
+<!-- D6 -->
+<section id="d6">
+  <div class="sec-head">
+    <div class="num">F07 · D6 DETAIL</div>
+    <div class="ttl" style="color:var(--d6)">D6 · 审核发布域</div>
+    <div class="sub">5 意图 · 合规审 + 三平台错峰发 + 24h 自动数据回流。</div>
+  </div>
+  <div class="dm-strip">
+    <div class="dot" style="background:var(--d6)"></div>
+    <div class="id" style="color:var(--d6)">D6 · publish_agent</div>
+    <div class="nm">审核发布</div>
+    <div class="desc">合规审 + 文案适配 + 多平台定时</div>
+    <div class="meta"><span>意图 5</span><span>工具 4</span><span>P50 0:48</span><span>撤回窗 30min</span></div>
+  </div>
+
+  <div class="map">
+    <div class="map-stages" style="grid-template-columns:120px repeat(5,1fr)">
+      <div class="stage-cell" style="background:var(--d6);color:#fff"><div class="n">D6 · 5 意图</div><div class="t" style="color:#fff">行动序列</div></div>
+      <div class="stage-cell"><div class="n">I6.1</div><div class="t">合规审</div></div>
+      <div class="stage-cell"><div class="n">I6.2</div><div class="t">一键多平台</div></div>
+      <div class="stage-cell"><div class="n">I6.3</div><div class="t">差异化文案</div></div>
+      <div class="stage-cell"><div class="n">I6.4</div><div class="t">最佳时机</div></div>
+      <div class="stage-cell"><div class="n">I6.5</div><div class="t">数据回流</div></div>
+    </div>
+
+    <div class="map-row row-actor" style="grid-template-columns:120px repeat(5,1fr)">
+      <div class="row-label"><div class="l">用户输入</div><div class="d"></div></div>
+      <div class="cell"><span class="quote">发之前过一遍</span></div>
+      <div class="cell"><span class="quote">三平台都发</span></div>
+      <div class="cell"><span class="quote">XHS/抖音/TK 各一版</span></div>
+      <div class="cell"><span class="quote">什么时候发最好</span></div>
+      <div class="cell"><span class="quote">昨天那条数据如何</span></div>
+    </div>
+
+    <div class="map-row row-actor" style="grid-template-columns:120px repeat(5,1fr)">
+      <div class="row-label"><div class="l">前端状态/UI</div><div class="d"></div></div>
+      <div class="cell"><span class="ui">AuditPanel</span><span class="ui">6 项 checklist</span></div>
+      <div class="cell"><span class="ui">SchedulePanel</span><span class="ui">PlatformAccount×3</span></div>
+      <div class="cell"><span class="ui">CaptionTabs×3</span><span class="ui">DiffHighlight</span></div>
+      <div class="cell"><span class="ui">TimePicker AI</span></div>
+      <div class="cell"><span class="ui">DataDashboard</span><span class="ui">推送 Notification</span></div>
+    </div>
+
+    <div class="map-row row-agent" style="grid-template-columns:120px repeat(5,1fr)">
+      <div class="row-label"><div class="l">Agent 行为</div><div class="d"></div></div>
+      <div class="cell"><div class="intent">I6.1</div><span class="tool">audit_content</span></div>
+      <div class="cell"><div class="intent">I6.2</div><span class="tool">schedule_publish</span></div>
+      <div class="cell"><div class="intent">I6.3</div><span class="tool">adapt_caption</span></div>
+      <div class="cell"><div class="intent">I6.4</div><span class="tool">best_time_predict</span></div>
+      <div class="cell"><div class="intent">I6.5</div><span class="tool">fetch_post_metrics</span></div>
+    </div>
+
+    <div class="map-row row-data" style="grid-template-columns:120px repeat(5,1fr)">
+      <div class="row-label"><div class="l">数据流</div><div class="d"></div></div>
+      <div class="cell"><b>读</b><span class="file">skills/publish/audit_rules</span></div>
+      <div class="cell"><b>写</b> publish_jobs</div>
+      <div class="cell"><b>读</b> account_styles</div>
+      <div class="cell"><b>读</b> historic_perf</div>
+      <div class="cell"><b>写</b> 入wiki/hooks 当超阈值</div>
+    </div>
+
+    <div class="map-row row-pain" style="grid-template-columns:120px repeat(5,1fr)">
+      <div class="row-label"><div class="l">痛点</div></div>
+      <div class="cell"><div class="pain">警告级修不修不知道</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="pain">三平台 diff 不直观</div></div>
+      <div class="cell"><div class="pain">推荐时间没有理由</div></div>
+      <div class="cell"><div class="pain">数据来了不知道接下来做什么</div></div>
+    </div>
+
+    <div class="map-row row-opp" style="grid-template-columns:120px repeat(5,1fr)">
+      <div class="row-label"><div class="l">机会点</div></div>
+      <div class="cell"><div class="opp"><b>P0</b> 警告级一键自动修(可拒)</div></div>
+      <div class="cell"></div>
+      <div class="cell"><div class="opp"><b>P1</b> diff 高亮 + 同步编辑</div></div>
+      <div class="cell"><div class="opp"><b>P1</b> 推荐时间附近 6 个小时柱状对比</div></div>
+      <div class="cell"><div class="opp"><b>P0</b> 数据正向 → 直接生成 3 条 D1 仿写</div></div>
+    </div>
+  </div>
+</section>
+
+<!-- ============================================================
+     8 BRANCHES
+     ============================================================ -->
+<section id="branches">
+  <div class="sec-head">
+    <div class="num">F08-15 · BRANCH FLOWS</div>
+    <div class="ttl">8 个关键分支流程</div>
+    <div class="sub">主流程的"happy path"之外。每个分支按时间序展开 7-10 步,包含触发、Agent 兜底、用户决策、状态恢复。</div>
+  </div>
+
+  <div class="branch-grid">
+
+    <!-- B1 -->
+    <div class="branch">
+      <div class="branch-h"><span class="id">B1</span><span class="ttl">新用户首次上手 · 冷启动</span><span class="freq">每周 ~3 次</span></div>
+      <div class="branch-flow">
+        <div class="step"><span class="t">T0</span><span class="who s">SYS</span><div class="body">用户首次登录,<b>无业务线/无历史/无偏好</b>。Agent 检测 memory/long/user_prefs.md 不存在</div></div>
+        <div class="step"><span class="t">T1</span><span class="who a">AGT</span><div class="body">触发 <b>onboarding 兜底</b>:展示 3 个示例业务线 + 1 段说明视频。<b>不直接给空状态</b></div></div>
+        <div class="step"><span class="t">T2</span><span class="who u">U</span><div class="body">选择业务线("意铁") + 上传 3 条历史发布参考(可跳过)</div></div>
+        <div class="step"><span class="t">T3</span><span class="who a">AGT</span><div class="body">异步学习风格 (1-2min) · 同时给出 3 条 D1 同业务爆款占位 · <b>不让用户空等</b></div></div>
+        <div class="step"><span class="t">T4</span><span class="who s">SYS</span><div class="body">学习完成 · 写入 user_prefs.md · 触发首次简报推送</div></div>
+        <div class="step"><span class="t">T5</span><span class="who u">U</span><div class="body">点其中一条尝试仿写 · 进入主流程</div></div>
+        <div class="step"><span class="t">T6</span><span class="who a">AGT</span><div class="body">前 3 次每个意图首次触发时附带 <b>1 秒钟提示气泡</b> 解释链路</div></div>
+      </div>
+      <div class="branch-foot">
+        <span><strong>UI 关键</strong> 空状态 → 渐进示例 → 首条引导</span>
+        <span><strong>P0 改进</strong> 不要让新用户面对空白主控台</span>
+      </div>
+    </div>
+
+    <!-- B2 -->
+    <div class="branch">
+      <div class="branch-h"><span class="id">B2</span><span class="ttl">抓不到爆款 / Agent 失败兜底</span><span class="freq">每天 ~5 次</span></div>
+      <div class="branch-flow">
+        <div class="step"><span class="t">T0</span><span class="who u">U</span><div class="body"><span class="quote">最近 7 天意铁的爆款</span></div></div>
+        <div class="step"><span class="t">T1</span><span class="who a">AGT</span><div class="body">调 <span class="tool">get_viral_videos</span> · <b>API 超时 / 命中 0</b></div></div>
+        <div class="step"><span class="t">T2</span><span class="who a">AGT</span><div class="body"><b>三级降级</b>:① 改 14d · ② 放宽 q-score · ③ 取本业务线缓存最近 30d 爆款。<b>不直接报错</b></div></div>
+        <div class="step"><span class="t">T3</span><span class="who s">SYS</span><div class="body">前端展示 <span class="ui">WARN banner</span> 说明 "已扩展到 14 天 · 因实时源延迟"</div></div>
+        <div class="step"><span class="t">T4</span><span class="who u">U</span><div class="body">查看降级结果 · 选择继续 / 重试 / 反馈</div></div>
+        <div class="step"><span class="t">T5</span><span class="who a">AGT</span><div class="body">若用户选反馈 → 自动写入 <span class="file">memory/short/incidents/</span> · 排程 5min 后重试</div></div>
+        <div class="step"><span class="t">T6</span><span class="who s">SYS</span><div class="body">重试成功 → push 通知用户 "实时数据已恢复"</div></div>
+      </div>
+      <div class="branch-foot">
+        <span><strong>UI 关键</strong> WARN banner + 降级原因可读</span>
+        <span><strong>P0 改进</strong> 永远不出现 "抓取失败" 这种死胡同文案</span>
+      </div>
+    </div>
+
+    <!-- B3 -->
+    <div class="branch">
+      <div class="branch-h"><span class="id">B3</span><span class="ttl">脚本审核驳回</span><span class="freq">每天 ~2 次</span></div>
+      <div class="branch-flow">
+        <div class="step"><span class="t">T0</span><span class="who u">U</span><div class="body">点击「→ 找素材」(脚本流转到 D4)</div></div>
+        <div class="step"><span class="t">T1</span><span class="who a">AGT</span><div class="body">D3 离开前 <span class="tool">audit_script·strict</span> 拦截 · 检测到 "夸大" 词</div></div>
+        <div class="step"><span class="t">T2</span><span class="who s">SYS</span><div class="body"><span class="ui">AuditModal</span> 弹出 · 标红问题段落 · 给出 2 条改写建议 · <b>不阻断流程,可强制继续</b></div></div>
+        <div class="step"><span class="t">T3</span><span class="who u">U</span><div class="body">选择改写建议 #1 / 改写建议 #2 / 自己改 / 强制继续</div></div>
+        <div class="step"><span class="t">T4</span><span class="who a">AGT</span><div class="body">用户改完后再次审 · 若仍不通过则 <b>降级</b>:标记为草稿不流入 D4 · 给出明确修改清单</div></div>
+        <div class="step"><span class="t">T5</span><span class="who s">SYS</span><div class="body">驳回理由写入 script.audit_history · 用户可查历史</div></div>
+        <div class="step"><span class="t">T6</span><span class="who a">AGT</span><div class="body">若 7d 内同类驳回 ≥3 次 → 主动建议加规则到 user_prefs</div></div>
+      </div>
+      <div class="branch-foot">
+        <span><strong>UI 关键</strong> 不阻断 + 改写建议挂在段落上</span>
+        <span><strong>P0 改进</strong> 驳回理由必须可操作 不能只是 "请修改"</span>
+      </div>
+    </div>
+
+    <!-- B4 -->
+    <div class="branch">
+      <div class="branch-h"><span class="id">B4</span><span class="ttl">素材缺口无法补足</span><span class="freq">每周 ~4 次</span></div>
+      <div class="branch-flow">
+        <div class="step"><span class="t">T0</span><span class="who a">AGT</span><div class="body">D4 检测到 15-20s 段「亲子互动」<b>硬缺口</b> · 替代 top-5 都不足分</div></div>
+        <div class="step"><span class="t">T1</span><span class="who s">SYS</span><div class="body"><span class="ui">GapModal</span> 弹出 · <b>三键决策</b>: <span class="ui">补采清单</span> / <span class="ui">删段缩短</span> / <span class="ui">用近似替代继续</span></div></div>
+        <div class="step"><span class="t">T2a</span><span class="who u">U</span><div class="body">选 <b>补采清单</b> → 生成 PDF 拍摄单 (含分镜+时长+场景) · 暂停项目 → 等回流</div></div>
+        <div class="step"><span class="t">T2b</span><span class="who u">U</span><div class="body">选 <b>删段缩短</b> → Agent 调脚本到 D3 重写过渡 · 总时长变 39s</div></div>
+        <div class="step"><span class="t">T2c</span><span class="who u">U</span><div class="body">选 <b>近似替代</b> → 标记 ⚠ alt · 继续 D5 · 后续可回看</div></div>
+        <div class="step"><span class="t">T3</span><span class="who a">AGT</span><div class="body">选 a 或 b 后,缺口入<span class="file">memory/long/gap_register.md</span> · 30d 内同样缺口自动复用</div></div>
+        <div class="step"><span class="t">T4</span><span class="who s">SYS</span><div class="body">补采素材入库时自动匹配 · push "缺口已补足,可继续 [项目]"</div></div>
+      </div>
+      <div class="branch-foot">
+        <span><strong>UI 关键</strong> 三键决策 + 任意一键都能 5 步内回到主路径</span>
+        <span><strong>P0 改进</strong> 补采清单要能直接发拍摄群</span>
+      </div>
+    </div>
+
+    <!-- B5 -->
+    <div class="branch">
+      <div class="branch-h"><span class="id">B5</span><span class="ttl">跨业务线复用 (英铁→意铁)</span><span class="freq">每周 ~2 次</span></div>
+      <div class="branch-flow">
+        <div class="step"><span class="t">T0</span><span class="who u">U</span><div class="body">在 D2 看到提示 "英铁有条爆款选题 [苏格兰夜火车] 可迁移"</div></div>
+        <div class="step"><span class="t">T1</span><span class="who u">U</span><div class="body">点 <b>I2.7 迁移</b> · 进入跨业务线 wizard</div></div>
+        <div class="step"><span class="t">T2</span><span class="who a">AGT</span><div class="body"><span class="tool">migrate_topic</span> · 自动替换地点/路线/价格/文化锚点 · 标红需人工确认项</div></div>
+        <div class="step"><span class="t">T3</span><span class="who s">SYS</span><div class="body"><span class="ui">DiffView</span> 左:英铁原版 右:意铁迁移版 · <b>红色标注</b>:文化梗丢失/数据需更新</div></div>
+        <div class="step"><span class="t">T4</span><span class="who u">U</span><div class="body">逐项确认 · 修正 3 处文化锚点 · 保留 1 处</div></div>
+        <div class="step"><span class="t">T5</span><span class="who a">AGT</span><div class="body">写入 cross_biz_log · 若同模板被迁移 ≥3 次 → 提议升级为通用模板</div></div>
+        <div class="step"><span class="t">T6</span><span class="who u">U</span><div class="body">迁移版本进入 D3 · 与原版双向链接</div></div>
+      </div>
+      <div class="branch-foot">
+        <span><strong>UI 关键</strong> Diff 视图 + 文化锚点检查清单</span>
+        <span><strong>P1 改进</strong> 高频迁移路径 → 一键模板</span>
+      </div>
+    </div>
+
+    <!-- B6 -->
+    <div class="branch">
+      <div class="branch-h"><span class="id">B6</span><span class="ttl">数据回流后的二次仿写</span><span class="freq">每天 ~1 次</span></div>
+      <div class="branch-flow">
+        <div class="step"><span class="t">T0</span><span class="who s">SYS</span><div class="body">CRON 24h 后 <span class="tool">fetch_post_metrics</span> · 发现昨天那条 TK 端达基线 3.1x</div></div>
+        <div class="step"><span class="t">T1</span><span class="who a">AGT</span><div class="body"><b>触发归档</b> · 钩子写入<span class="file">wiki/hooks/+hk_023</span> · refs+1 · score 升 A→S</div></div>
+        <div class="step"><span class="t">T2</span><span class="who a">AGT</span><div class="body">同时主动生成 <b>3 条二次仿写候选</b>:角度变换 / 业务线迁移 / 长度变换</div></div>
+        <div class="step"><span class="t">T3</span><span class="who s">SYS</span><div class="body">主控台 push <span class="ui">Banner</span> "昨天那条爆了 ↑3.1x · 看 3 条延伸"</div></div>
+        <div class="step"><span class="t">T4</span><span class="who u">U</span><div class="body">点击 banner · 看到 3 条 + 每条预估表现 · 选 1 条进入 D3</div></div>
+        <div class="step"><span class="t">T5</span><span class="who a">AGT</span><div class="body">直接复用上次的素材包 · skip 部分 D4 步骤 · 更快</div></div>
+      </div>
+      <div class="branch-foot">
+        <span><strong>UI 关键</strong> push banner + 数据-动作绑定</span>
+        <span><strong>P0 改进</strong> 数据正向必须 30min 内推送行动建议</span>
+      </div>
+    </div>
+
+    <!-- B7 -->
+    <div class="branch">
+      <div class="branch-h"><span class="id">B7</span><span class="ttl">Agent 主动找用户 · 推送/打断</span><span class="freq">每天 ~6 次</span></div>
+      <div class="branch-flow">
+        <div class="step"><span class="t">T0</span><span class="who s">SYS</span><div class="body">CRON 检测:某关键词 24h 内涨 +400% · 落入用户业务线</div></div>
+        <div class="step"><span class="t">T1</span><span class="who a">AGT</span><div class="body">触发 <b>推送策略</b>:① 主控台 banner ② 手机 push (仅工作时间) ③ 邮件摘要 (每日 18:00)</div></div>
+        <div class="step"><span class="t">T2</span><span class="who s">SYS</span><div class="body">用户当前在 D5 编辑 · <b>不打断</b> · 仅在右下角小气泡角标</div></div>
+        <div class="step"><span class="t">T3</span><span class="who u">U</span><div class="body">完成当前任务后 · 看到角标 · 点开</div></div>
+        <div class="step"><span class="t">T4</span><span class="who s">SYS</span><div class="body">展示 <b>3 级紧迫度</b>:🔴 立即 / 🟡 今日内 / 🟢 本周内 · 用户可下次再说</div></div>
+        <div class="step"><span class="t">T5</span><span class="who a">AGT</span><div class="body">如果用户连续 3 次忽略同类推送 → 自动降低优先级 / 关闭该规则</div></div>
+        <div class="step"><span class="t">T6</span><span class="who u">U</span><div class="body">用户可在 ⌘, 设置中调推送频次 / 黑白名单</div></div>
+      </div>
+      <div class="branch-foot">
+        <span><strong>UI 关键</strong> 永不打断当前任务 · 角标聚合</span>
+        <span><strong>P0 改进</strong> 自适应频次 (用户 N 次忽略 → 自动降权)</span>
+      </div>
+    </div>
+
+    <!-- B8 -->
+    <div class="branch">
+      <div class="branch-h"><span class="id">B8</span><span class="ttl">发布前最后一刻撤回</span><span class="freq">每周 ~1 次</span></div>
+      <div class="branch-flow">
+        <div class="step"><span class="t">T0</span><span class="who u">U</span><div class="body">已确认 19:00 抖音 · 18:55 突然发现 23.5s 路人侧脸没遮挡</div></div>
+        <div class="step"><span class="t">T1</span><span class="who u">U</span><div class="body">主控台「待发布」卡 → 点 <span class="ui">撤回</span> · 检查 30min 撤回窗</div></div>
+        <div class="step"><span class="t">T2</span><span class="who s">SYS</span><div class="body"><span class="ui">CancelConfirmModal</span> 显示:已扣 0 费用 · 任务回滚到草稿状态</div></div>
+        <div class="step"><span class="t">T3</span><span class="who u">U</span><div class="body">用户进 D5 工程 · 用蒙版遮挡侧脸 · 重新导出</div></div>
+        <div class="step"><span class="t">T4</span><span class="who a">AGT</span><div class="body">检测到是同 project_id 修改 · <b>跳过完整 D6 审</b>,只增量审改动段</div></div>
+        <div class="step"><span class="t">T5</span><span class="who u">U</span><div class="body">重新排程 19:30 · 调整其他平台 19:40 / 19:50</div></div>
+        <div class="step"><span class="t">T6</span><span class="who a">AGT</span><div class="body">本次撤回写入 <span class="file">memory/long/recall_log.md</span> · 加入审核规则训练集</div></div>
+      </div>
+      <div class="branch-foot">
+        <span><strong>UI 关键</strong> 撤回窗倒计时 + 增量重发</span>
+        <span><strong>P0 改进</strong> 撤回理由必填 → 反哺审核规则</span>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================================
+     KEY PAGE BLOWUPS
+     ============================================================ -->
+<section id="blowup">
+  <div class="sec-head">
+    <div class="num">F16 · KEY PAGE STATES</div>
+    <div class="ttl">关键页·前端状态详图</div>
+    <div class="sub">主流程中 5 个最关键的页面/弹层 · 完整 5 状态(空/加载/正常/错误/超时)+ 组件级注解。</div>
+  </div>
+
+  <div class="blowup-grid">
+
+    <!-- KP1 -->
+    <div class="blow">
+      <div class="blow-mock" style="background:#f4f1ec;color:var(--ink)">
+        <div style="font-family:'JetBrains Mono';font-size:9px;color:var(--ink-4);letter-spacing:.16em;margin-bottom:8px">KP1 · BRIEFING CARD</div>
+        <div style="font-family:'Newsreader';font-size:18px;font-weight:600;letter-spacing:-.01em;margin-bottom:10px">早会简报</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px">
+          <div style="padding:8px 10px;background:#fff;border-left:3px solid var(--accent);border-radius:3px"><div style="font-family:'Newsreader';font-size:22px;font-weight:600">+142</div><div style="font-size:9px;color:var(--ink-3)">新爆款</div></div>
+          <div style="padding:8px 10px;background:#fff;border-left:3px solid var(--green);border-radius:3px"><div style="font-family:'Newsreader';font-size:22px;font-weight:600">6</div><div style="font-size:9px;color:var(--ink-3)">新选题</div></div>
+          <div style="padding:8px 10px;background:#fff;border-left:3px solid var(--gold);border-radius:3px"><div style="font-family:'Newsreader';font-size:22px;font-weight:600">1</div><div style="font-size:9px;color:var(--ink-3)">高潜仿写</div></div>
+        </div>
+        <div style="padding:8px 10px;background:var(--accent-soft);border-radius:3px;font-size:10px;color:var(--ink);position:relative"><b>P0</b> 仿写「5 欧夜卧穿越阿尔卑斯」 ›
+          <span class="annot" style="top:-8px;right:-8px">A1</span>
+        </div>
+      </div>
+      <div class="blow-spec">
+        <h4>5 状态</h4>
+        <div class="frontstate">
+          <div class="fs empty"><div class="l">EMPTY</div><div class="v">"今天还没有新信号 · 试试打开 D2"</div></div>
+          <div class="fs load"><div class="l">LOAD</div><div class="v">骨架 3 列 + 闪烁</div></div>
+          <div class="fs norm"><div class="l">NORM</div><div class="v">3 卡 + P0 推荐</div></div>
+          <div class="fs err"><div class="l">ERR</div><div class="v">缓存兜底 + WARN</div></div>
+          <div class="fs tmo"><div class="l">TIMEOUT</div><div class="v">展示昨日 + 重试键</div></div>
+        </div>
+        <h4>组件注解</h4>
+        <ul>
+          <li><b>A1 P0 推荐项</b> · 唯一橙色背景,顶置不可关闭,直接关联仿写 C1.1</li>
+          <li>3 个数字卡 · 点击钻取到对应域 · 不超过 3 个</li>
+          <li>不放饼图/趋势图 · 用户早会只用 30s</li>
+        </ul>
+        <h4>体验改进</h4>
+        <ul>
+          <li><b>P0</b> 简报永远有 1 个 P0 推荐 · 没有真正高潜时回退到 "复盘昨日"</li>
+          <li><b>P1</b> 数字卡 hover 显示口语化解释 ("142 比上周 +23%")</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- KP2 -->
+    <div class="blow">
+      <div class="blow-mock" style="background:#1a1815;color:#fff">
+        <div style="font-family:'JetBrains Mono';font-size:9px;color:#9a9286;letter-spacing:.16em;margin-bottom:8px">KP2 · TOPIC CARD</div>
+        <div style="display:flex;gap:10px;align-items:flex-start">
+          <div style="text-align:center;width:42px"><div style="font-family:'Newsreader';font-size:22px;font-weight:700;color:var(--accent)">8.7</div><div style="font-family:'JetBrains Mono';font-size:8px;color:#9a9286">FRESH</div></div>
+          <div style="flex:1">
+            <div style="font-family:'JetBrains Mono';font-size:9px;color:#9a9286">t_002 · P0</div>
+            <div style="font-family:'Newsreader';font-size:16px;font-weight:600;line-height:1.3;margin-top:2px">凌晨 3 点的阿尔卑斯卧铺</div>
+            <div style="margin-top:8px;padding:6px 8px;background:#2c2722;border-radius:3px;font-size:10px;line-height:1.5;display:flex;gap:6px;position:relative"><span style="font-family:'JetBrains Mono';font-size:9px;color:var(--accent)">WHY</span><span>D1 仿写候选 + 3 条爆款 + 仅小红书 1 篇</span><span class="annot" style="top:-8px;right:-8px">A2</span></div>
+            <div style="margin-top:6px;padding:6px 8px;background:#3a342c;border-radius:3px;font-family:'Newsreader';font-style:italic;font-size:11px;position:relative">"5 欧睡在欧洲屋脊上"<span class="annot" style="top:-8px;left:-8px">A3</span></div>
+            <div style="display:flex;gap:5px;margin-top:8px;justify-content:flex-end"><span style="padding:3px 7px;background:#3a342c;font-size:9px;border-radius:2px">深度调研</span><span style="padding:3px 7px;background:var(--accent);font-size:9px;border-radius:2px;color:#fff;font-weight:600;position:relative">写脚本 →<span class="annot" style="top:-8px;right:-8px">A4</span></span></div>
+          </div>
+        </div>
+      </div>
+      <div class="blow-spec">
+        <h4>5 状态</h4>
+        <div class="frontstate">
+          <div class="fs empty"><div class="l">EMPTY</div><div class="v">"暂无新选题 · 试试 I2.7 迁移"</div></div>
+          <div class="fs load"><div class="l">LOAD</div><div class="v">骨架 6 卡 同步加载</div></div>
+          <div class="fs norm"><div class="l">NORM</div><div class="v">归因+钩子建议+双 CTA</div></div>
+          <div class="fs err"><div class="l">ERR</div><div class="v">归因兜底 "信号不全"</div></div>
+          <div class="fs tmo"><div class="l">TIMEOUT</div><div class="v">展示文本仅 + 数据延迟提示</div></div>
+        </div>
+        <h4>组件注解</h4>
+        <ul>
+          <li><b>A2 WHY 归因</b> · 必有 · 一句话 · 数据源可点击查看</li>
+          <li><b>A3 钩子建议</b> · 来自 wiki/hooks · 可一键采用</li>
+          <li><b>A4 写脚本 CTA</b> · 主按钮 · 触发 C2.1 组合意图</li>
+        </ul>
+        <h4>体验改进</h4>
+        <ul>
+          <li><b>P0</b> Fresh-score 8.5+ 才打 P0 标 · 避免标签贬值</li>
+          <li><b>P1</b> 钩子建议附 1 句解释 (类型/来源/历史 ROI)</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- KP3 -->
+    <div class="blow">
+      <div class="blow-mock" style="background:#fef4ee;color:var(--ink)">
+        <div style="font-family:'JetBrains Mono';font-size:9px;color:var(--accent);letter-spacing:.16em;margin-bottom:8px">KP3 · GAP MODAL · 缺口决策</div>
+        <div style="font-family:'Newsreader';font-size:16px;font-weight:600;margin-bottom:6px">15-20s · 亲子互动 · <span style="color:var(--accent)">硬缺口</span></div>
+        <div style="font-size:11px;color:var(--ink-3);line-height:1.5;margin-bottom:10px">替代 top-5 平均匹配度 0.42 (低于 0.6 阈值) · 你怎么走?</div>
+        <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px">
+          <div style="padding:10px;background:#fff;border:1.5px solid var(--green);border-radius:4px;position:relative"><div style="font-family:'JetBrains Mono';font-size:9px;color:var(--green);font-weight:700">A</div><div style="font-size:11px;font-weight:600;margin-top:2px">补采清单</div><div style="font-size:9px;color:var(--ink-3);margin-top:3px">PDF 拍摄单 暂停项目<span class="annot" style="top:-8px;right:-8px">A5</span></div></div>
+          <div style="padding:10px;background:#fff;border:1.5px solid var(--gold);border-radius:4px"><div style="font-family:'JetBrains Mono';font-size:9px;color:var(--gold);font-weight:700">B</div><div style="font-size:11px;font-weight:600;margin-top:2px">删段缩短</div><div style="font-size:9px;color:var(--ink-3);margin-top:3px">回 D3 重写过渡 时长→39s</div></div>
+          <div style="padding:10px;background:#fff;border:1.5px solid var(--accent);border-radius:4px"><div style="font-family:'JetBrains Mono';font-size:9px;color:var(--accent);font-weight:700">C</div><div style="font-size:11px;font-weight:600;margin-top:2px">近似替代</div><div style="font-size:9px;color:var(--ink-3);margin-top:3px">⚠ alt 标记 可继续</div></div>
+        </div>
+        <div style="font-size:10px;color:var(--ink-3);text-align:right;font-family:'JetBrains Mono'">三种都可在 30min 内回到主路径 ·  ⏎ 撤销</div>
+      </div>
+      <div class="blow-spec">
+        <h4>5 状态</h4>
+        <div class="frontstate">
+          <div class="fs empty"><div class="l">无缺口</div><div class="v">不弹出 · 主流程直通 D5</div></div>
+          <div class="fs load"><div class="l">检测中</div><div class="v">CoverageStrip 闪烁</div></div>
+          <div class="fs norm"><div class="l">硬缺口</div><div class="v">三键决策 · 必选其一</div></div>
+          <div class="fs err"><div class="l">软缺口</div><div class="v">仅 INFO toast · 不阻断</div></div>
+          <div class="fs tmo"><div class="l">检测超时</div><div class="v">默认按"全覆盖" 标 ⚠</div></div>
+        </div>
+        <h4>组件注解</h4>
+        <ul>
+          <li><b>A5 补采清单</b> · 自动生成 PDF 含分镜+时长+场景 · 可发拍摄群</li>
+          <li>三键互斥 · 选错可 ⌘Z 撤销 30 分钟内</li>
+          <li>缺口入 gap_register · 30d 内复用</li>
+        </ul>
+        <h4>体验改进</h4>
+        <ul>
+          <li><b>P0 情绪低点</b> · 让用户感觉"有路可走"而不是被卡住</li>
+          <li><b>P1</b> 三键 + 一句话风险预测 ("用近似 → 历史 ROI -0.3x")</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- KP4 -->
+    <div class="blow">
+      <div class="blow-mock">
+        <div style="font-family:'JetBrains Mono';font-size:9px;color:#9a9286;letter-spacing:.16em;margin-bottom:8px">KP4 · TIMELINE 23-25s · 字幕错位</div>
+        <div style="background:#222019;border-radius:4px;padding:10px;position:relative">
+          <div style="display:flex;align-items:center;gap:6px;margin-bottom:8px;font-family:'JetBrains Mono';font-size:9px;color:#9a9286"><span>00:23.5 / 00:38.4</span><div style="flex:1"></div><span style="color:var(--accent)">⚠ subtitle drift +0.32s</span></div>
+          <div style="display:flex;flex-direction:column;gap:3px">
+            <div style="display:flex;align-items:center;gap:6px"><div style="width:38px;font-family:'JetBrains Mono';font-size:9px;color:#9a9286">V1</div><div style="flex:1;height:18px;background:#1a1815;position:relative;border-radius:2px"><div style="position:absolute;left:0;width:100%;top:1px;bottom:1px;background:#7a3d5a;border-radius:1px;padding:2px 6px;font-family:'JetBrains Mono';font-size:9px;color:#fff">clip_2407</div></div></div>
+            <div style="display:flex;align-items:center;gap:6px"><div style="width:38px;font-family:'JetBrains Mono';font-size:9px;color:#9a9286">A1</div><div style="flex:1;height:18px;background:#1a1815;position:relative;border-radius:2px"><div style="position:absolute;left:0;width:100%;top:1px;bottom:1px;background:#1a1815;border:1px solid #3a342c;border-radius:1px;padding:2px 6px;font-family:'JetBrains Mono';font-size:9px;color:#9a9286">voiceover (23.5s)</div></div></div>
+            <div style="display:flex;align-items:center;gap:6px"><div style="width:38px;font-family:'JetBrains Mono';font-size:9px;color:#9a9286">TX</div><div style="flex:1;height:14px;background:#1a1815;position:relative;border-radius:2px"><div style="position:absolute;left:8%;width:30%;top:1px;bottom:1px;background:var(--accent);border-radius:1px;padding:1px 4px;font-family:'JetBrains Mono';font-size:8px;color:#fff;position:relative">字幕(23.82s)<span class="annot" style="top:-12px;right:-8px">A6</span></div></div></div>
+          </div>
+          <div style="margin-top:10px;padding:8px;background:rgba(214,83,43,.15);border:1px solid var(--accent);border-radius:3px;color:#fff;font-size:10px;display:flex;justify-content:space-between;align-items:center"><span>⚠ 偏差 0.32s 大于阈值 (0.2s)</span><span style="padding:3px 7px;background:var(--accent);border-radius:2px;font-family:'JetBrains Mono';font-size:9px;font-weight:700">一键修正</span></div>
+        </div>
+      </div>
+      <div class="blow-spec">
+        <h4>5 状态</h4>
+        <div class="frontstate">
+          <div class="fs empty"><div class="l">无字幕</div><div class="v">可一键生成</div></div>
+          <div class="fs load"><div class="l">渲染中</div><div class="v">轨道闪烁</div></div>
+          <div class="fs norm"><div class="l">对齐</div><div class="v">绿色对勾 全段 ≤0.1s</div></div>
+          <div class="fs err"><div class="l">错位</div><div class="v">红色高亮 + 一键修</div></div>
+          <div class="fs tmo"><div class="l">渲染失败</div><div class="v">回退到上一可用版</div></div>
+        </div>
+        <h4>组件注解</h4>
+        <ul>
+          <li><b>A6 字幕段</b> · 偏差 ≥0.2s 自动变色</li>
+          <li>一键修正 = 重新对齐 (whisper word-level)</li>
+          <li>4 轨道:V/A口播/A BGM/TX 字幕 · 颜色与域色一致</li>
+        </ul>
+        <h4>体验改进</h4>
+        <ul>
+          <li><b>P0 情绪低点</b> · 不让用户手动逐帧对 · 自动检测 + 推送修复</li>
+          <li><b>P1</b> 修正后 5 秒回退窗 · 怕修崩</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- KP5 -->
+    <div class="blow">
+      <div class="blow-mock" style="background:#f4f1ec;color:var(--ink)">
+        <div style="font-family:'JetBrains Mono';font-size:9px;color:var(--ink-4);letter-spacing:.16em;margin-bottom:8px">KP5 · SCHEDULE PANEL · 撤回窗</div>
+        <div style="background:#fff;border:1px solid var(--line);border-radius:4px;padding:10px;display:flex;flex-direction:column;gap:5px">
+          <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--bg);border-radius:3px;position:relative"><span style="font-family:'JetBrains Mono';font-weight:700;font-size:13px;width:42px">19:00</span><span style="width:8px;height:8px;border-radius:99px;background:#000"></span><span style="flex:1;font-size:11px"><b>抖音</b> @意铁日记</span><span style="padding:2px 5px;background:#fef4ee;border:1px solid var(--accent);font-family:'JetBrains Mono';font-size:9px;font-weight:700;color:var(--accent);border-radius:2px;position:relative">SCHEDULED · 撤回 4:32<span class="annot" style="top:-8px;right:-8px">A7</span></span></div>
+          <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--bg);border-radius:3px"><span style="font-family:'JetBrains Mono';font-weight:700;font-size:13px;width:42px">19:10</span><span style="width:8px;height:8px;border-radius:99px;background:#ff2741"></span><span style="flex:1;font-size:11px"><b>XHS</b> @小欧家庭</span><span style="padding:2px 5px;background:var(--bg-warm);font-family:'JetBrains Mono';font-size:9px;color:var(--ink-3);border-radius:2px">SCHEDULED · 14:32</span></div>
+          <div style="display:flex;align-items:center;gap:8px;padding:6px 8px;background:var(--bg);border-radius:3px"><span style="font-family:'JetBrains Mono';font-weight:700;font-size:13px;width:42px">19:20</span><span style="width:8px;height:8px;border-radius:99px;background:#000"></span><span style="flex:1;font-size:11px"><b>TikTok</b> @eurail_family</span><span style="padding:2px 5px;background:var(--bg-warm);font-family:'JetBrains Mono';font-size:9px;color:var(--ink-3);border-radius:2px">SCHEDULED · 24:32</span></div>
+        </div>
+        <div style="margin-top:8px;padding:6px 10px;background:#fff;border-left:3px solid var(--accent);border-radius:2px;font-size:10px;color:var(--ink-2);position:relative"><b>临近 5 分钟</b>:无法撤回 · 仅可标记下次注意<span class="annot" style="top:-8px;right:-8px">A8</span></div>
+      </div>
+      <div class="blow-spec">
+        <h4>5 状态</h4>
+        <div class="frontstate">
+          <div class="fs empty"><div class="l">未排程</div><div class="v">引导先发布</div></div>
+          <div class="fs load"><div class="l">排程中</div><div class="v">3 行依次✓</div></div>
+          <div class="fs norm"><div class="l">已排程</div><div class="v">倒计时 + 撤回键</div></div>
+          <div class="fs err"><div class="l">排程失败</div><div class="v">单平台失败 + 重试</div></div>
+          <div class="fs tmo"><div class="l">已发布</div><div class="v">链接 + 数据回流倒计时</div></div>
+        </div>
+        <h4>组件注解</h4>
+        <ul>
+          <li><b>A7 撤回倒计时</b> · 实时显示剩余时间 · 临近 5min 变红</li>
+          <li><b>A8 临近不可撤回</b> · 转为"下次注意"备忘 · 写入 user_prefs</li>
+          <li>错峰 10min · 用户可拖动调整</li>
+        </ul>
+        <h4>体验改进</h4>
+        <ul>
+          <li><b>P0</b> 撤回理由必填 (3 个预设 + 自由输入) · 训练审核规则</li>
+          <li><b>P1</b> 按钮 hover 显示"撤回会扣什么"</li>
+        </ul>
+      </div>
+    </div>
+
+    <!-- KP6 -->
+    <div class="blow">
+      <div class="blow-mock" style="background:#1a1815;color:#fff">
+        <div style="font-family:'JetBrains Mono';font-size:9px;color:#9a9286;letter-spacing:.16em;margin-bottom:8px">KP6 · AGENT 透明日志 · 流式</div>
+        <div style="font-family:'JetBrains Mono';font-size:10px;line-height:1.6">
+          <div><span style="color:#9a9286">09:08:02</span> <span style="color:#3d5a7a">2·reason</span> · intent_extract <span style="color:#fff">C2.1 (0.94)</span></div>
+          <div><span style="color:#9a9286">09:08:02</span> <span style="color:#3d5a7a">2·reason</span> · slot_fill biz=it length=45</div>
+          <div><span style="color:#9a9286">09:08:02</span> <span style="color:#a87b2d">3·act/D2</span> · <span style="color:#fff">get_topic_context</span></div>
+          <div><span style="color:#9a9286">09:08:03</span> <span style="color:#3f6b4f">3·act/D3</span> · <span style="color:#fff">knowledge_search</span> ↳ 5 hits</div>
+          <div><span style="color:#9a9286">09:08:03</span> <span style="color:#3f6b4f">3·act/D3</span> · <span style="color:#fff">get_hooks</span> ↳ hk_023 (8.7)</div>
+          <div><span style="color:#9a9286">09:08:04</span> <span style="color:#7a3d5a">4·observe</span> · plan: use 45s_pov + hk_023</div>
+          <div style="position:relative"><span style="color:#9a9286">09:09:38</span> <span style="color:#7a3d5a">4·observe</span> · llm_complete 1124tok <span style="color:var(--accent);position:relative">●<span class="annot" style="top:-12px;left:14px">A9</span></span></div>
+          <div><span style="color:#9a9286">09:09:39</span> <span style="color:var(--accent)">5·audit</span> · audit_script <span style="color:#3f6b4f">pass ✓</span></div>
+          <div><span style="color:#9a9286">09:09:39</span> <span style="color:#fff">6·emit</span> · <span style="background:var(--green);padding:1px 4px;border-radius:2px">Script ✓ sc_45s_pov_v3</span></div>
+        </div>
+      </div>
+      <div class="blow-spec">
+        <h4>5 状态</h4>
+        <div class="frontstate">
+          <div class="fs empty"><div class="l">空闲</div><div class="v">仅 session 头部</div></div>
+          <div class="fs load"><div class="l">流式</div><div class="v">行逐条出现 · 类终端</div></div>
+          <div class="fs norm"><div class="l">完成</div><div class="v">每阶段对勾</div></div>
+          <div class="fs err"><div class="l">报错</div><div class="v">红色高亮 + 重试键</div></div>
+          <div class="fs tmo"><div class="l">超时</div><div class="v">局部失败 + 已经做的部分</div></div>
+        </div>
+        <h4>组件注解</h4>
+        <ul>
+          <li><b>A9 LLM 长任务</b> · 跳动指示生成中 · 不空白</li>
+          <li>6 阶段颜色固定:perceive/reason/act/observe/audit/emit</li>
+          <li>每行可点开看完整 input/output</li>
+        </ul>
+        <h4>体验改进</h4>
+        <ul>
+          <li><b>P0</b> 流式输出 · 用户看见 Agent 在思考而不是黑盒</li>
+          <li><b>P1</b> 复杂任务给 ETA · 完成后自动折叠</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- glossary -->
+  <div class="h3" style="margin-top:32px">术语表 / Glossary <span class="tag">阅读约定</span></div>
+  <div class="glossary">
+    <div class="glo"><div class="t">DN · 业务域</div><div class="d">D1-D6,每个域是一个 SubAgent</div></div>
+    <div class="glo"><div class="t">IN.M · 业务意图</div><div class="d">D 内的最小请求,如 I3.1 写脚本</div></div>
+    <div class="glo"><div class="t">CN.M · 组合意图</div><div class="d">跨多个 Domain 的工作流模板</div></div>
+    <div class="glo"><div class="t">Bridge 对象</div><div class="d">Topic / Script / MaterialPack 等标准协议</div></div>
+    <div class="glo"><div class="t">q-score</div><div class="d">脚本质量分 1-10 · 用于仿写筛选</div></div>
+    <div class="glo"><div class="t">Fresh-score</div><div class="d">选题新鲜度 · 4 维信号融合</div></div>
+    <div class="glo"><div class="t">硬/软缺口</div><div class="d">硬:无替代 阻断 · 软:有替代 仅 INFO</div></div>
+    <div class="glo"><div class="t">5 状态</div><div class="d">空 / 加载 / 正常 / 错误 / 超时</div></div>
+    <div class="glo"><div class="t">P0/P1/P2</div><div class="d">改进优先级 · P0=本季度必做</div></div>
+    <div class="glo"><div class="t">情绪低点</div><div class="d">用户最容易放弃/抱怨的节点</div></div>
+    <div class="glo"><div class="t">撤回窗</div><div class="d">发布前 30min 可无成本撤回</div></div>
+    <div class="glo"><div class="t">CRON</div><div class="d">系统调度器 · 自动触发不需要用户点</div></div>
+  </div>
+</section>
+
+</main>
+
+</body>
+</html>

@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <title>TripFlow M2 · 全功能原型</title>
+  <meta name="viewport" content="width=1440">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="tokens.css?v=3">
+  <link rel="stylesheet" href="src/journey-rail.css?v=1">
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; }
+    body { background: #f7f7f5; }
+    #root { height: 100vh; }
+    /* TweaksPanel namespace overrides */
+    .twk-panel { z-index: 220; }
+  </style>
+
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+  <template id="__bundler_thumbnail" data-bg-color="#f7f7f5">
+    <svg viewBox="0 0 1200 800" xmlns="http://www.w3.org/2000/svg">
+      <!-- App shell silhouette -->
+      <rect x="0" y="0" width="1200" height="800" fill="#f7f7f5"/>
+      <!-- Topbar -->
+      <rect x="0" y="0" width="1200" height="48" fill="#fff" stroke="#e5e5e3" stroke-width="0.5"/>
+      <circle cx="32" cy="24" r="5" fill="#D85A30"/>
+      <text x="48" y="29" font-family="system-ui" font-size="14" font-weight="600" fill="#1a1a1a">TripFlow</text>
+      <!-- Sidebar -->
+      <rect x="0" y="48" width="220" height="752" fill="#fff" stroke="#e5e5e3" stroke-width="0.5"/>
+      <rect x="16" y="80" width="180" height="28" rx="4" fill="#fff5e6"/>
+      <circle cx="32" cy="94" r="3" fill="#BA7517"/>
+      <rect x="16" y="118" width="180" height="24" fill="none"/>
+      <circle cx="32" cy="130" r="3" fill="#D85A30"/>
+      <rect x="16" y="148" width="180" height="24" fill="none"/>
+      <circle cx="32" cy="160" r="3" fill="#7F77DD"/>
+      <rect x="16" y="178" width="180" height="24" fill="none"/>
+      <circle cx="32" cy="190" r="3" fill="#1D9E75"/>
+      <rect x="16" y="208" width="180" height="24" fill="none"/>
+      <circle cx="32" cy="220" r="3" fill="#BA7517"/>
+      <rect x="16" y="238" width="180" height="24" fill="none"/>
+      <circle cx="32" cy="250" r="3" fill="#378ADD"/>
+      <rect x="16" y="268" width="180" height="24" fill="none"/>
+      <circle cx="32" cy="280" r="3" fill="#D4537E"/>
+      <!-- Main content cards -->
+      <rect x="244" y="68" width="540" height="120" rx="8" fill="#fff" stroke="#e5e5e3" stroke-width="0.5"/>
+      <rect x="262" y="86" width="80" height="20" rx="3" fill="#fff5e6"/>
+      <rect x="262" y="118" width="240" height="14" rx="2" fill="#1a1a1a" opacity="0.85"/>
+      <rect x="262" y="142" width="380" height="10" rx="2" fill="#1a1a1a" opacity="0.4"/>
+      <rect x="262" y="160" width="320" height="10" rx="2" fill="#1a1a1a" opacity="0.4"/>
+      <!-- Stat cards row -->
+      <rect x="244" y="208" width="170" height="140" rx="8" fill="#fff" stroke="#e5e5e3" stroke-width="0.5"/>
+      <text x="262" y="290" font-family="ui-monospace" font-size="42" font-weight="500" fill="#1a1a1a">142</text>
+      <rect x="429" y="208" width="170" height="140" rx="8" fill="#fff" stroke="#e5e5e3" stroke-width="0.5"/>
+      <text x="447" y="290" font-family="ui-monospace" font-size="42" font-weight="500" fill="#1a1a1a">6</text>
+      <rect x="614" y="208" width="170" height="140" rx="8" fill="#fff" stroke="#e5e5e3" stroke-width="0.5"/>
+      <text x="632" y="290" font-family="ui-monospace" font-size="42" font-weight="500" fill="#1a1a1a">3</text>
+      <!-- AI Panel -->
+      <rect x="820" y="48" width="380" height="752" fill="#fff" stroke="#e5e5e3" stroke-width="0.5"/>
+      <circle cx="844" cy="74" r="4" fill="#5E9DD7"/>
+      <text x="858" y="79" font-family="system-ui" font-size="13" font-weight="500" fill="#1a1a1a">Agent</text>
+      <!-- Reasoning block -->
+      <rect x="836" y="100" width="348" height="160" rx="6" fill="#f7f7f5" stroke="#e5e5e3" stroke-width="0.5"/>
+      <rect x="836" y="100" width="348" height="24" rx="6" fill="#efeeec"/>
+      <text x="852" y="116" font-family="ui-monospace" font-size="10" fill="#666">▾ thinking · 5 steps</text>
+      <text x="852" y="142" font-family="ui-monospace" font-size="10" fill="#5E9DD7">perceive  user.session.start</text>
+      <text x="852" y="160" font-family="ui-monospace" font-size="10" fill="#D85A30">act/D1    CRON 抓取 142</text>
+      <text x="852" y="178" font-family="ui-monospace" font-size="10" fill="#7F77DD">act/D2    fuse_signals · 6</text>
+      <text x="852" y="196" font-family="ui-monospace" font-size="10" fill="#5E9DD7">reason    compose KP1 brief</text>
+      <rect x="836" y="208" width="348" height="20" fill="#e8f0fa"/>
+      <text x="852" y="222" font-family="ui-monospace" font-size="10" fill="#3970b8">emit      推送主控台 · banner</text>
+      <!-- Response text -->
+      <rect x="836" y="280" width="320" height="8" rx="2" fill="#1a1a1a" opacity="0.85"/>
+      <rect x="836" y="296" width="280" height="8" rx="2" fill="#1a1a1a" opacity="0.85"/>
+      <rect x="836" y="312" width="300" height="8" rx="2" fill="#1a1a1a" opacity="0.85"/>
+      <!-- Cite chips -->
+      <rect x="836" y="336" width="58" height="20" rx="4" fill="#f7f7f5" stroke="#e5e5e3" stroke-width="0.5"/>
+      <rect x="900" y="336" width="62" height="20" rx="4" fill="#f7f7f5" stroke="#e5e5e3" stroke-width="0.5"/>
+      <rect x="968" y="336" width="68" height="20" rx="4" fill="#f7f7f5" stroke="#e5e5e3" stroke-width="0.5"/>
+      <!-- Chat input -->
+      <rect x="832" y="700" width="356" height="80" rx="8" fill="#f7f7f5" stroke="#e5e5e3" stroke-width="0.5"/>
+      <text x="848" y="724" font-family="system-ui" font-size="11" fill="#999">问 Agent 任何事 · 或粘个链接</text>
+    </svg>
+  </template>
+
+  <div id="root" class="tf"></div>
+
+  <!-- order matters: shared (atoms) → router (state) → shell (chrome) → screens → app -->
+  <script type="text/babel" src="src/shared.jsx"></script>
+  <script type="text/babel" src="tweaks-panel.jsx"></script>
+  <script type="text/babel" src="src/router.jsx"></script>
+  <script type="text/babel" src="src/shell.jsx"></script>
+  <script type="text/babel" src="src/journey-rail.jsx"></script>
+  <script type="text/babel" src="src/screens.jsx"></script>
+  <script type="text/babel" src="src/screens2.jsx"></script>
+  <script type="text/babel" src="src/screens3.jsx"></script>
+  <script type="text/babel" src="src/screens-system.jsx"></script>
+  <script type="text/babel" src="src/app.jsx"></script>
+</body>
+</html>

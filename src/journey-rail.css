@@ -1,0 +1,426 @@
+/* journey-rail.css · 旅程时间轴 + KP 仪式 + 记忆层 toast + Handoff */
+
+/* ─────── Journey rail (top, sticky under topbar) ─────── */
+.tf-jrail {
+  display: flex;
+  align-items: center;
+  height: 52px;
+  padding: 0 20px;
+  background: var(--bg-primary);
+  border-bottom: 0.5px solid var(--border-tertiary);
+  flex-shrink: 0;
+  gap: 18px;
+  overflow: hidden;
+  position: relative;
+}
+.tf-jrail::after {
+  content: "";
+  position: absolute; left: 0; right: 0; bottom: -8px; height: 8px;
+  background: linear-gradient(to bottom, rgba(0,0,0,0.04), transparent);
+  pointer-events: none;
+}
+.tf-jrail-meta {
+  display: flex; flex-direction: column; gap: 2px;
+  flex-shrink: 0;
+  border-right: 0.5px solid var(--border-tertiary);
+  padding-right: 18px;
+  min-width: 110px;
+}
+.tf-jrail-tag {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: var(--text-tertiary);
+}
+.tf-jrail-meta-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.tf-jrail-track {
+  display: flex; align-items: center;
+  flex: 1;
+  min-width: 0;
+  gap: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.tf-jrail-track::-webkit-scrollbar { display: none; }
+
+.tf-jrail-conn {
+  flex: 1;
+  min-width: 14px;
+  height: 1px;
+  background: var(--border-tertiary);
+  margin: 0 2px;
+}
+.tf-jrail-conn.is-past {
+  background: var(--text-secondary);
+  height: 1.5px;
+}
+
+.tf-jrail-node {
+  display: flex; align-items: center; gap: 6px;
+  padding: 4px 8px;
+  border-radius: var(--r-sm);
+  cursor: default;
+  flex-shrink: 0;
+  position: relative;
+  transition: background 0.15s;
+}
+.tf-jrail-node:hover { background: var(--bg-secondary); }
+.tf-jrail-node.is-future { opacity: 0.45; }
+.tf-jrail-node.is-past   { opacity: 0.85; }
+
+.tf-jrail-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--bg-tertiary);
+  border: 1.5px solid var(--text-tertiary);
+  box-sizing: border-box;
+  flex-shrink: 0;
+}
+.tf-jrail-node.is-past .tf-jrail-dot {
+  background: var(--text-secondary);
+  border-color: var(--text-secondary);
+}
+.tf-jrail-node.is-current .tf-jrail-dot {
+  background: var(--warning-line);
+  border-color: var(--warning-line);
+  box-shadow: 0 0 0 0 var(--warning-line);
+  animation: tf-jrail-pulse 1.6s infinite;
+  width: 10px; height: 10px;
+}
+.tf-jrail-node.is-kp .tf-jrail-dot {
+  background: transparent;
+  border: 2px solid var(--warning-line);
+  width: 11px; height: 11px;
+}
+.tf-jrail-node.is-kp.is-past .tf-jrail-dot {
+  background: var(--warning-line);
+}
+.tf-jrail-node.is-kp.is-current .tf-jrail-dot {
+  background: var(--warning-line);
+  border-color: var(--warning-fg);
+}
+
+@keyframes tf-jrail-pulse {
+  0%   { box-shadow: 0 0 0 0 rgba(197,138,58,0.55); }
+  70%  { box-shadow: 0 0 0 7px rgba(197,138,58,0); }
+  100% { box-shadow: 0 0 0 0 rgba(197,138,58,0); }
+}
+
+.tf-jrail-time {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--text-tertiary);
+  font-feature-settings: "tnum";
+}
+.tf-jrail-node.is-current .tf-jrail-time {
+  color: var(--warning-fg);
+  font-weight: 500;
+}
+.tf-jrail-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  display: flex; align-items: center; gap: 4px;
+  white-space: nowrap;
+}
+.tf-jrail-node.is-current .tf-jrail-label {
+  color: var(--text-primary);
+  font-weight: 500;
+}
+
+.tf-jrail-kp {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--warning-line);
+  color: white;
+}
+.tf-jrail-node.is-future .tf-jrail-kp {
+  background: var(--bg-tertiary);
+  color: var(--text-tertiary);
+}
+
+.tf-jrail-next {
+  display: flex; align-items: center; gap: 12px;
+  flex-shrink: 0;
+  padding-left: 16px;
+  border-left: 0.5px solid var(--border-tertiary);
+  min-width: 0;
+}
+.tf-jrail-cur {
+  display: flex; align-items: center; gap: 6px;
+  font-size: 10.5px;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  white-space: nowrap;
+  max-width: 240px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.tf-jrail-cur-id {
+  font-weight: 600;
+  color: var(--warning-fg);
+}
+.tf-jrail-go {
+  font-size: 11px;
+  font-weight: 500;
+  padding: 5px 11px;
+  border-radius: var(--r-sm);
+  background: var(--text-primary);
+  color: var(--bg-primary);
+  cursor: default;
+  white-space: nowrap;
+  display: inline-flex; align-items: center;
+  transition: opacity 0.15s;
+}
+.tf-jrail-go:hover { opacity: 0.86; }
+.tf-jrail-done {
+  font-size: 10.5px;
+  color: var(--success-fg);
+  background: var(--success-bg);
+  padding: 4px 9px;
+  border-radius: var(--r-sm);
+  font-weight: 500;
+}
+
+/* ─────── KP ceremony banner ─────── */
+.tf-kp-cer {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  gap: 14px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  background: linear-gradient(90deg, var(--warning-bg), var(--warning-bg) 40%, var(--bg-primary) 100%);
+  border: 1px solid var(--warning-line);
+  border-radius: var(--r-md);
+  overflow: hidden;
+}
+.tf-kp-cer::before {
+  content: "";
+  position: absolute; left: 0; top: 0; bottom: 0;
+  width: 3px;
+  background: var(--warning-line);
+}
+.tf-kp-cer-rail { display: none; }
+.tf-kp-cer-body { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.tf-kp-cer-line1 {
+  display: flex; align-items: center; gap: 10px;
+}
+.tf-kp-cer-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  padding: 2px 7px;
+  background: var(--warning-line);
+  color: white;
+  border-radius: 4px;
+}
+.tf-kp-cer-title {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+.tf-kp-cer-status {
+  font-size: 11px;
+  color: var(--warning-fg);
+  font-family: var(--font-mono);
+  margin-left: auto;
+}
+.tf-kp-cer-sub {
+  font-size: 12px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+}
+.tf-kp-cer-btn {
+  align-self: center;
+  height: 32px;
+  padding: 0 14px;
+  border-radius: var(--r-sm);
+  background: var(--warning-line);
+  color: white;
+  border: 0;
+  font-size: 12px;
+  font-weight: 500;
+  display: inline-flex; align-items: center; gap: 6px;
+  cursor: default;
+  transition: opacity 0.15s;
+  flex-shrink: 0;
+}
+.tf-kp-cer-btn:hover { opacity: 0.9; }
+
+/* ─────── Memory loop toast (bottom-right, persistent until dismissed) ─────── */
+.tf-loop-toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  width: 360px;
+  background: var(--bg-primary);
+  border: 1px solid var(--info-line);
+  border-radius: var(--r-md);
+  box-shadow: 0 12px 32px rgba(0,0,0,0.12);
+  z-index: 90;
+  overflow: hidden;
+  animation: tf-loop-in 0.4s ease;
+}
+@keyframes tf-loop-in {
+  0%   { opacity: 0; transform: translateY(12px) scale(0.98); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+.tf-loop-toast-head {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 12px 8px;
+  background: var(--info-bg);
+  border-bottom: 0.5px solid var(--border-tertiary);
+}
+.tf-loop-toast-pulse {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--info-line);
+  animation: tf-pulse 1.6s infinite;
+}
+.tf-loop-toast-body {
+  display: flex; flex-direction: column;
+  padding: 6px 0;
+}
+.tf-loop-row {
+  display: flex; align-items: center; gap: 7px;
+  padding: 7px 12px;
+  font-size: 11.5px;
+  border-bottom: 0.5px solid var(--border-tertiary);
+}
+.tf-loop-row:last-child { border-bottom: none; }
+.tf-loop-target {
+  color: var(--text-primary);
+  font-weight: 500;
+  flex-shrink: 0;
+  min-width: 76px;
+}
+.tf-loop-arrow {
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+  font-size: 11px;
+}
+.tf-loop-change {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+}
+.tf-loop-delta {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  color: var(--success-fg);
+  background: var(--success-bg);
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+.tf-loop-delta.is-hot {
+  color: var(--warning-fg);
+  background: var(--warning-bg);
+}
+.tf-loop-toast-foot {
+  display: flex; align-items: center; gap: 8px;
+  padding: 8px 12px;
+  background: var(--bg-secondary);
+  border-top: 0.5px solid var(--border-tertiary);
+}
+.tf-loop-toast-cta {
+  font-size: 11px;
+  color: var(--info-fg);
+  font-weight: 500;
+  cursor: default;
+}
+.tf-loop-toast-cta:hover { text-decoration: underline; }
+
+/* ─────── Cross-domain handoff card ─────── */
+.tf-handoff {
+  position: relative;
+  margin-top: 18px;
+  padding: 14px 16px;
+  background: var(--bg-primary);
+  border: 1px solid var(--border-tertiary);
+  border-radius: var(--r-md);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.tf-handoff::before {
+  content: "";
+  position: absolute;
+  left: -1px; top: -1px; bottom: -1px;
+  width: 3px;
+  border-radius: var(--r-md) 0 0 var(--r-md);
+  background: linear-gradient(to bottom, var(--text-primary), var(--text-secondary));
+}
+.tf-handoff-tag {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  color: var(--text-tertiary);
+  text-transform: uppercase;
+}
+.tf-handoff-row {
+  display: flex; align-items: center; gap: 10px;
+}
+.tf-handoff-chip {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 600;
+  height: 24px;
+  padding: 0 10px;
+  flex-shrink: 0;
+}
+.tf-handoff-arrow {
+  display: flex; align-items: center; gap: 4px;
+  flex: 0 0 auto;
+}
+.tf-handoff-arrow-line {
+  width: 24px;
+  height: 1px;
+  background: var(--text-tertiary);
+}
+.tf-handoff-arrow-head {
+  font-size: 14px;
+  color: var(--text-secondary);
+  line-height: 1;
+}
+.tf-handoff-summary {
+  font-size: 12.5px;
+  color: var(--text-primary);
+  line-height: 1.55;
+}
+.tf-handoff-why {
+  font-size: 11px;
+  color: var(--text-secondary);
+  line-height: 1.5;
+  padding: 7px 10px;
+  background: var(--bg-secondary);
+  border-radius: var(--r-sm);
+}
+
+/* KP3 variant of handoff (decision card stays visually distinct) */
+.tf-handoff-kp {
+  background: linear-gradient(180deg, var(--warning-bg) 0%, var(--bg-primary) 60%);
+  border-color: var(--warning-line);
+}
+.tf-handoff-kp::before {
+  background: var(--warning-line);
+}
+
+/* ─────── Domain-themed stripe on top of journey rail (subtle hint) ─────── */
+.tf-jrail-domain-stripe {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 2px;
+  pointer-events: none;
+  opacity: 0.5;
+}

@@ -1,0 +1,90 @@
+/* TripFlow design tokens — strict adherence to 02-design-language.md */
+
+:root {
+  /* Neutrals · light */
+  --bg-primary: #FFFFFF;
+  --bg-secondary: #F7F7F5;
+  --bg-tertiary: #F0EFEB;
+  --text-primary: #1A1A1A;
+  --text-secondary: #5F5E5A;
+  --text-tertiary: #888780;
+  --border-tertiary: rgba(0,0,0,0.08);
+  --border-secondary: rgba(0,0,0,0.15);
+
+  /* Status */
+  --info-bg: #E6F1FB;
+  --info-fg: #0C447C;
+  --success-bg: #EAF3DE;
+  --success-fg: #27500A;
+  --warning-bg: #FAEEDA;
+  --warning-fg: #633806;
+  --warning-border: #D9962E;
+  --danger-bg: #FCEBEB;
+  --danger-fg: #791F1F;
+
+  /* Domain colors */
+  --d1: #D85A30; /* Coral · viral */
+  --d1-bg: #FBE8DD;
+  --d2: #7F77DD; /* Purple · topic */
+  --d2-bg: #ECEAFA;
+  --d3: #1D9E75; /* Teal · script */
+  --d3-bg: #DDF1E9;
+  --d4: #BA7517; /* Amber · material */
+  --d4-bg: #F8EAD2;
+  --d5: #378ADD; /* Blue · edit */
+  --d5-bg: #DDEBF8;
+  --d6: #D4537E; /* Pink · publish */
+  --d6-bg: #F8DEE8;
+
+  /* Type */
+  --font-sans: "Inter", "Anthropic Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", "SF Mono", ui-monospace, Menlo, monospace;
+
+  /* Radii */
+  --r-sm: 6px;
+  --r-md: 8px;
+  --r-lg: 12px;
+}
+
+[data-theme="dark"] {
+  --bg-primary: #0A0A0A;
+  --bg-secondary: #161616;
+  --bg-tertiary: #1F1F1F;
+  --text-primary: #EFEFEC;
+  --text-secondary: #9C9A92;
+  --text-tertiary: #6B6A65;
+  --border-tertiary: rgba(255,255,255,0.08);
+  --border-secondary: rgba(255,255,255,0.15);
+
+  --info-bg: rgba(55,138,221,0.12);
+  --info-fg: #9CC6EF;
+  --success-bg: rgba(29,158,117,0.12);
+  --success-fg: #7DCDA9;
+  --warning-bg: rgba(217,150,46,0.12);
+  --warning-fg: #E5B86C;
+  --warning-border: #B07820;
+  --danger-bg: rgba(220,80,80,0.12);
+  --danger-fg: #E5A0A0;
+
+  --d1-bg: rgba(216,90,48,0.16);
+  --d2-bg: rgba(127,119,221,0.18);
+  --d3-bg: rgba(29,158,117,0.16);
+  --d4-bg: rgba(186,117,23,0.16);
+  --d5-bg: rgba(55,138,221,0.16);
+  --d6-bg: rgba(212,83,126,0.16);
+}
+
+/* Base for tripflow surfaces (only inside .tf-app) */
+.tf-app {
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  background: var(--bg-primary);
+  font-size: 14px;
+  line-height: 1.5;
+  font-weight: 400;
+  -webkit-font-smoothing: antialiased;
+  font-feature-settings: "cv11", "ss01";
+}
+.tf-app *, .tf-app *::before, .tf-app *::after { box-sizing: border-box; }
+.tf-app button { font: inherit; color: inherit; background: transparent; border: 0; padding: 0; cursor: pointer; }
+.tf-app .mono { font-family: var(--font-mono); font-feature-settings: normal; }
